@@ -9,6 +9,7 @@ import { AppError } from "@/server/lib/errors";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
+import { DATAFORSEO_NOT_CONNECTED_MESSAGE } from "@/seo-uno/flags";
 import {
   getOptionalEnvValue,
   getRequiredEnvValue,
@@ -113,8 +114,24 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
       return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
     }
   }
-  const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
-  return withHeader("Authorization", `Basic ${apiKey}`);
+  try {
+    const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
+    return withHeader("Authorization", `Basic ${apiKey}`);
+  } catch (error) {
+    // seo.uno fork: no DataForSEO key and no treg token. Fail with a clear
+    // "not connected" state before any request leaves; never fabricate data.
+    if (
+      error instanceof Error &&
+      error.message ===
+        "Missing required environment variable: DATAFORSEO_API_KEY"
+    ) {
+      throw new AppError(
+        "DATAFORSEO_AUTH_FAILED",
+        DATAFORSEO_NOT_CONNECTED_MESSAGE,
+      );
+    }
+    throw error;
+  }
 }
 
 /** A fetch that reaches Context.dev authenticated, or null without a key. */

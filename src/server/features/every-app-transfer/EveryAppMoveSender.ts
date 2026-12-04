@@ -17,6 +17,7 @@ import {
   transferRefusalSchema,
   type TransferCommand,
 } from "./protocol";
+import { objectStore } from "@/seo-uno/object-store";
 
 // The self-hosted side of a move to OpenSEO on an Every App Gateway. The
 // dialog drives it one step at a time, and each step sends one more part of
@@ -304,12 +305,12 @@ async function sendFiles(code: string, cursor: string | null) {
   let next = cursor;
   let sent = 0;
   for (;;) {
-    const listed = await env.R2.list({
+    const listed = await objectStore().list({
       cursor: next ?? undefined,
       limit: FILES_PER_LIST,
     });
     for (const { key } of listed.objects) {
-      const object = await env.R2.get(key);
+      const object = await objectStore().get(key);
       if (!object) continue;
       await send(target, await object.arrayBuffer(), {
         query: `?${FILE_KEY_PARAM}=${encodeURIComponent(key)}`,

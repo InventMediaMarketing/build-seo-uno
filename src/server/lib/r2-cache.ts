@@ -1,6 +1,6 @@
-import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
 import { describeError } from "@/server/lib/errors";
+import { objectStore } from "@/seo-uno/object-store";
 
 /**
  * Cache TTL constants in seconds.
@@ -55,7 +55,7 @@ export async function getCached(key: string): Promise<unknown> {
  * failure throws instead of reading as a miss.
  */
 export async function getCachedStrict(key: string): Promise<unknown> {
-  const obj = await env.R2.get(`${CACHE_PREFIX}${key}`);
+  const obj = await objectStore().get(`${CACHE_PREFIX}${key}`);
   if (!obj) return null;
 
   const expiresAt = obj.customMetadata?.expiresAt;
@@ -78,7 +78,7 @@ export async function setCached<T>(
   ttlSeconds: number,
   metadata: Record<string, string> = {},
 ): Promise<void> {
-  await env.R2.put(`${CACHE_PREFIX}${key}`, JSON.stringify(data), {
+  await objectStore().put(`${CACHE_PREFIX}${key}`, JSON.stringify(data), {
     httpMetadata: { contentType: "application/json" },
     customMetadata: {
       ...metadata,

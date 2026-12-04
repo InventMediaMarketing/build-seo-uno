@@ -36,6 +36,7 @@ import { reconcileRunningAudit } from "@/server/features/audit/services/auditRec
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { startWorkflow } from "@/server/lib/startWorkflow";
 import { findExcludingPath } from "@/shared/audit-exclude-paths";
+import { objectStore } from "@/seo-uno/object-store";
 
 // Free accounts keep bounded audit capacity; rendering reserves usage credits.
 async function resolveAuditLimitTier(
@@ -296,7 +297,7 @@ async function remove(auditId: string, projectId: string) {
   // Best-effort: the stored Lighthouse reports. A miss is swept when the
   // account is erased (account-deletion/storage.ts).
   try {
-    await deleteR2Prefix(env.R2, `site-audit/${projectId}/${auditId}/`);
+    await deleteR2Prefix(objectStore(), `site-audit/${projectId}/${auditId}/`);
   } catch (error) {
     console.warn(`Failed to delete audit files ${auditId}:`, error);
   }

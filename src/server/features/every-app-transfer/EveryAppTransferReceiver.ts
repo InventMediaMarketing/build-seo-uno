@@ -27,6 +27,7 @@ import {
   transferCommandSchema,
   type TransferCommand,
 } from "./protocol";
+import { objectStore } from "@/seo-uno/object-store";
 
 // The Every App side of a move from a self-hosted OpenSEO: the transfer code
 // an owner or admin makes, and the public route the self-hosted install sends
@@ -314,7 +315,7 @@ async function receiveFile(key: string, request: Request) {
   const { cacheExpiry, ...httpMetadata } = metadata.httpMetadata ?? {};
   // A move adds files and never replaces one this install already has: the
   // put only happens while the key is absent, and is skipped otherwise.
-  await env.R2.put(key, body, {
+  await objectStore().put(key, body, {
     onlyIf: new Headers({ "if-none-match": "*" }),
     customMetadata: metadata.customMetadata,
     httpMetadata: {

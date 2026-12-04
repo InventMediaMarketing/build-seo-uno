@@ -12,6 +12,7 @@ import {
 } from "@/server/referrals/dub";
 import type { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import type { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
+import { objectStore } from "@/seo-uno/object-store";
 
 /** What an account erasure removes outside the database. */
 type StorageErasureInput = {
@@ -182,7 +183,7 @@ export async function eraseAccountStorage(
   }
 
   for (let index = 0; index < payload.r2Keys.length; index += 1_000) {
-    await env.R2.delete(payload.r2Keys.slice(index, index + 1_000));
+    await objectStore().delete(payload.r2Keys.slice(index, index + 1_000));
   }
   // Prompt Explorer's cached answers (dataforseo-cache/ai-search:...) are
   // not listed here: the bucket's lifecycle rule expires them before the
@@ -192,13 +193,16 @@ export async function eraseAccountStorage(
   let searchConsoleCacheObjects = 0;
   let siteAuditObjects = 0;
   for (const projectId of payload.projectIds) {
-    aiVisibilityObjects += await deleteProjectAiObjects(env.R2, projectId);
+    aiVisibilityObjects += await deleteProjectAiObjects(
+      objectStore(),
+      projectId,
+    );
     searchConsoleCacheObjects +=
       await DashboardCacheService.deleteGscCache(projectId);
     // Lighthouse files a best-effort audit deletion missed: their database
     // rows, and so their keys in r2Keys, are already gone.
     siteAuditObjects += await deleteR2Prefix(
-      env.R2,
+      objectStore(),
       `site-audit/${projectId}/`,
     );
   }

@@ -5,6 +5,7 @@ import { runD1ImportBatch } from "@/db/runBatch";
 import { identifier, importRowsSchema } from "./import-schema";
 import { isOperatorRequest } from "./operator-auth";
 import type { StandaloneSamChatAgent } from "./SamChatAgent";
+import { objectStore } from "@/seo-uno/object-store";
 const requestSchema = z.discriminatedUnion("command", [
   z.object({
     command: z.literal("begin"),
@@ -60,7 +61,7 @@ export async function handleImport(request: Request): Promise<Response> {
     if (digest !== request.headers.get("x-artifact-sha256"))
       return new Response("Artifact checksum mismatch", { status: 400 });
     const { cacheExpiry, ...httpMetadata } = metadata.httpMetadata ?? {};
-    await env.R2.put(decodeURIComponent(key), bytes, {
+    await objectStore().put(decodeURIComponent(key), bytes, {
       customMetadata: metadata.customMetadata,
       httpMetadata: {
         ...httpMetadata,
