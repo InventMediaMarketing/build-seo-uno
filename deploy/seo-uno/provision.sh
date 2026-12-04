@@ -247,15 +247,23 @@ fi
 if [[ $SKIP_BUILD -eq 1 ]]; then
   log "build: skipped (--skip-build)"
 elif [[ $DRY_RUN -eq 1 ]]; then
-  log "build: would run pnpm build:report-widgets && pnpm vite build --mode selfhost (dry-run)"
+  log "build: would run AUTH_MODE=cloudflare_access pnpm build:report-widgets && pnpm vite build --mode selfhost (dry-run)"
 else
-  pnpm build:report-widgets && pnpm vite build --mode selfhost || stop "build failed."
+  # Pin AUTH_MODE so a developer .env.local (local_noauth) never leaks into
+  # the bundles; process env wins over .env files in Vite.
+  AUTH_MODE=cloudflare_access pnpm build:report-widgets \
+    && AUTH_MODE=cloudflare_access pnpm vite build --mode selfhost || stop "build failed."
 fi
 
 # ---------------------------------------------------------------- 5. Access
 read_zone || true
-HOSTS=("$WORKERS_HOST")
+# app.seo.uno goes FIRST: Access treats the first destination as primary.
+# workers.dev stays listed only as defense in depth (it is disabled, 1042),
+# and eager_redirect_cookie_setting=false below keeps it from ever being a
+# post-login redirect target (that chain caused the post-PIN 404).
+HOSTS=()
 if [[ "$ZONE_STATUS" == "active" ]]; then HOSTS+=("$CUSTOM_HOST"); fi
+HOSTS+=("$WORKERS_HOST")
 
 OTP_ID=""
 body="$(cf GET "/accounts/$ACCOUNT_ID/access/identity_providers")"
@@ -319,7 +327,9 @@ app_payload() {
       session_duration:"24h",
       policies: (if $policy == "" then [] else [{id:$policy, precedence:1}] end),
       allowed_idps: (if $idp == "" then [] else [$idp] end),
-      auto_redirect_to_identity: true}'
+      auto_redirect_to_identity: true,
+      eager_redirect_cookie_setting: false,
+      app_launcher_visible: false}'
 }
 if [[ -n "$APP_ID" ]]; then
   POLICY_AUD="$(jq -r --arg id "$APP_ID" '.result[] | select(.id == $id) | .aud // empty' <<<"$body")"
