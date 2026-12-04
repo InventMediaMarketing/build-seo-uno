@@ -18,6 +18,14 @@
     "AUTH_MODE": "cloudflare_access",
     "DATABASE_PROVIDER": "d1",
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seo-uno-db",
+      "database_id": "7f9373e4-eb30-4bd3-8937-56c8af4be8e0",
+      "migrations_dir": "../../drizzle/sqlite",
+    },
+  ],
   "kv_namespaces": [
     { "binding": "KV", "id": "15038a98abd84b40b9f857286290abcf" },
   ],

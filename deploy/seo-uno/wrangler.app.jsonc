@@ -2,12 +2,12 @@
 // Used instead of Alchemy: Alchemy's Cloudflare state store needs Secrets
 // Store access, which this account's API token does not have.
 // No R2 bucket: object storage falls back to KV (src/seo-uno/object-store.ts).
-// D1 is NOT bound yet: the account's API token gets "Authentication error"
-// [code 10000] on the D1 API, so no D1 database could be created. Once a D1
-// database exists, add:
-//   "d1_databases": [{ "binding": "DB", "database_name": "seo-uno-db",
-//     "database_id": "<id>", "migrations_dir": "../../drizzle/sqlite" }]
-// and apply migrations: wrangler d1 migrations apply DB --remote -c <this file>
+// D1: seo-uno-db (id 7f9373e4-eb30-4bd3-8937-56c8af4be8e0, created by Roman
+// Dec 4). Migrations are applied ONLY with
+//   wrangler d1 migrations apply DB --remote -c deploy/seo-uno/wrangler.app.jsonc
+// once a token with D1 Edit exists (deploy/seo-uno/provision.sh does this).
+// workers_dev is false on purpose: the workers.dev route stays off until
+// provision.sh has confirmed a Cloudflare Access app covers the hostname.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "build-seo-uno",
@@ -22,7 +22,7 @@
   },
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
   "triggers": { "crons": ["*/5 * * * *", "17 3 * * *"] },
@@ -30,6 +30,14 @@
     "AUTH_MODE": "cloudflare_access",
     "DATABASE_PROVIDER": "d1",
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seo-uno-db",
+      "database_id": "7f9373e4-eb30-4bd3-8937-56c8af4be8e0",
+      "migrations_dir": "../../drizzle/sqlite",
+    },
+  ],
   "kv_namespaces": [
     { "binding": "KV", "id": "15038a98abd84b40b9f857286290abcf" },
     { "binding": "OAUTH_KV", "id": "0f86f7941d9b4f4e9c3c93bfffc165f2" },
