@@ -29,6 +29,8 @@
   "vars": {
     "AUTH_MODE": "cloudflare_access",
     "DATABASE_PROVIDER": "d1",
+    // TEAM_DOMAIN and POLICY_AUD are written by deploy/seo-uno/provision.sh
+    // after the Access app exists. They are plain vars, not secrets.
   },
   "d1_databases": [
     {

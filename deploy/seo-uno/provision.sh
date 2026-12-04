@@ -9,14 +9,22 @@
 #   5. Cloudflare Access: One-time PIN IdP, one allow policy (two emails),
 #      self-hosted app on build-seo-uno.inventmedia.workers.dev
 #      (+ app.seo.uno when the seo.uno zone is active).
-#   6. Deploy audit worker, then app worker (workers_dev=false in config).
-#   7. Stage TEAM_DOMAIN + POLICY_AUD with `wrangler versions secret put`
-#      (new version, not deployed).
-#   8. Re-enable the workers.dev route for the app ONLY if the Access app exists.
-#   9. Curl-verify an unauthenticated GET / and /api/health are 302 to
+#   6. Write TEAM_DOMAIN + POLICY_AUD into wrangler.app.jsonc vars (plain vars,
+#      not secrets). The audit Worker does not read these, so it is left alone.
+#   7. Deploy audit worker, then app worker (workers_dev=false in config), so
+#      a single run goes live with the Access vars and no dashboard step.
+#   8. If the app Worker has no BETTER_AUTH_SECRET, generate a 48-character
+#      value on the box and pipe it to `wrangler secret put` (after deploy,
+#      so workers.dev stays off). Never print, store or commit it.
+#      GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and KEYWORDS_EVERYWHERE_API_KEY
+#      stay unset until collected separately; the app renders without them.
+#   9. Re-enable the workers.dev route for the app ONLY if the Access app exists.
+#  10. Curl-verify an unauthenticated GET / and /api/health are 302 to
 #      *.cloudflareaccess.com. Otherwise turn the route back off and exit 1.
-#  10. Optionally attach app.seo.uno as a custom domain (only if zone active
-#      and the Access app covers app.seo.uno), then verify the redirect.
+#  11. With --attach-custom-domain: re-check the zone is active, confirm the
+#      Access app covers app.seo.uno, attach the Workers custom domain (the
+#      only allowed DNS change is the record this attach creates), curl-verify
+#      the 302, and detach + exit 1 if it is not a redirect.
 #
 # Token: read from the env var named by --token-env (default
 # CLOUDFLARE_API_TOKEN). The token is never printed.
@@ -78,6 +86,7 @@ fi
 export CLOUDFLARE_API_TOKEN="$TOKEN"   # wrangler reads this; never echoed
 export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID"
 export WRANGLER_SEND_METRICS=false
+export COREPACK_HOME="${COREPACK_HOME:-$HOME/.cache/corepack}"
 HTTP_FILE="$(mktemp)"
 trap 'rm -f "$HTTP_FILE"' EXIT
 
@@ -109,6 +118,59 @@ require_ok() { # require_ok LABEL BODY
     stop "$1 failed (HTTP $(CF_HTTP)): $(cf_errors "$2")"
   fi
 }
+
+# Upsert a string value in the top-level "vars" object of a wrangler JSONC file.
+# Does not print the value. Preserves comments and trailing commas.
+upsert_wrangler_var() {
+  local file="$1" key="$2" value="$3"
+  python3 - "$file" "$key" "$value" <<'UPSERT_PY'
+import json, re, sys
+
+path, key, value = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(path, encoding="utf-8").read()
+jv = json.dumps(value)
+pat = re.compile(r'("' + re.escape(key) + r'"\s*:\s*)"(?:\\.|[^"\\])*"')
+if pat.search(text):
+    text, _ = pat.subn(lambda m: m.group(1) + jv, text, count=1)
+    open(path, "w", encoding="utf-8").write(text)
+    sys.exit(0)
+m = re.search(r'"vars"\s*:\s*\{', text)
+if not m:
+    sys.exit(f"no vars block in {path}")
+start, end = m.end(), text.find("}", m.end())
+if end < 0:
+    sys.exit(f"unclosed vars block in {path}")
+block = text[start:end]
+stripped = block.rstrip()
+if stripped and not stripped.endswith(","):
+    block = re.sub(r'("(?:\\.|[^"\\])*")(\s*)$', r"\1,\2", block, count=1)
+indent_m = re.search(r"\n([ \t]+)\"", block)
+indent = indent_m.group(1) if indent_m else "    "
+insert = f'\n{indent}"{key}": {jv},'
+close_m = re.search(r"(\n[ \t]*)$", block)
+close_prefix = close_m.group(1) if close_m else "\n  "
+text = text[:start] + block.rstrip() + insert + close_prefix + text[end:]
+open(path, "w", encoding="utf-8").write(text)
+UPSERT_PY
+}
+
+read_zone() {
+  ZONE_BODY="$(cf GET "/zones/$ZONE_ID")"
+  if ! cf_ok "$ZONE_BODY"; then
+    ZONE_STATUS="unknown"
+    ZONE_ACTIVATED=""
+    ZONE_PLAN=""
+    ZONE_NS=""
+    log "zone seo.uno ($ZONE_ID): read failed (HTTP $(CF_HTTP)): $(cf_errors "$ZONE_BODY")"
+    return 1
+  fi
+  ZONE_STATUS="$(jq -r '.result.status // "unknown"' <<<"$ZONE_BODY")"
+  ZONE_ACTIVATED="$(jq -r '.result.activated_on // empty' <<<"$ZONE_BODY")"
+  ZONE_PLAN="$(jq -r '.result.plan.name // empty' <<<"$ZONE_BODY")"
+  ZONE_NS="$(jq -r '[.result.name_servers[]?] | join(", ")' <<<"$ZONE_BODY")"
+  log "zone seo.uno ($ZONE_ID): status=$ZONE_STATUS activated_on=${ZONE_ACTIVATED:-unknown} plan=${ZONE_PLAN:-unknown} nameservers=${ZONE_NS:-unknown}"
+}
+
 
 # ---------------------------------------------------------------- 1. D1
 D1_ID=""
@@ -185,8 +247,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 5. Access
-ZONE_STATUS="$(cf GET "/zones/$ZONE_ID" | jq -r '.result.status // "unknown"')"
-log "zone seo.uno ($ZONE_ID): status=$ZONE_STATUS"
+read_zone || true
 HOSTS=("$WORKERS_HOST")
 if [[ "$ZONE_STATUS" == "active" ]]; then HOSTS+=("$CUSTOM_HOST"); fi
 
@@ -275,8 +336,16 @@ TEAM_DOMAIN=""
 body="$(cf GET "/accounts/$ACCOUNT_ID/access/organizations")"
 if cf_ok "$body"; then
   auth_domain="$(jq -r '.result.auth_domain // empty' <<<"$body")"
-  [[ -n "$auth_domain" ]] && TEAM_DOMAIN="https://${auth_domain}"
-  log "Access: team domain read"
+  if [[ -n "$auth_domain" ]]; then
+    if [[ "$auth_domain" == https://* ]]; then
+      TEAM_DOMAIN="$auth_domain"
+    else
+      TEAM_DOMAIN="https://${auth_domain}"
+    fi
+    log "Access: team domain read"
+  else
+    log "Access: organization payload had no auth_domain"
+  fi
 else
   log "Access: organization read failed (HTTP $(CF_HTTP)): $(cf_errors "$body")"
 fi
@@ -284,35 +353,81 @@ fi
 ACCESS_READY=0
 if [[ -n "$APP_ID" && -n "$POLICY_AUD" && -n "$TEAM_DOMAIN" ]]; then ACCESS_READY=1; fi
 
-# ---------------------------------------------------------------- 6. deploy
+# ---------------------------------------------------------------- 6. Access vars (plain, not secrets)
+# The audit Worker does not read TEAM_DOMAIN or POLICY_AUD; only the app config is updated.
+ACCESS_COVERS_CUSTOM=0
+if [[ " ${HOSTS[*]} " == *" $CUSTOM_HOST "* ]]; then
+  ACCESS_COVERS_CUSTOM=1
+fi
+
+write_access_vars() {
+  upsert_wrangler_var "$APP_CONFIG" TEAM_DOMAIN "$TEAM_DOMAIN"
+  upsert_wrangler_var "$APP_CONFIG" POLICY_AUD "$POLICY_AUD"
+  log "vars: wrote TEAM_DOMAIN and POLICY_AUD into $APP_CONFIG (values not printed here; they are plain vars in that file)."
+}
+
+if [[ $DRY_RUN -eq 1 ]]; then
+  if [[ $ACCESS_READY -eq 1 ]]; then
+    log "vars: would write TEAM_DOMAIN and POLICY_AUD into $APP_CONFIG vars (dry-run; not writing)."
+  else
+    log "vars: would write TEAM_DOMAIN and POLICY_AUD into $APP_CONFIG once Access is ready (Access ready = 0)."
+  fi
+elif [[ $ACCESS_READY -ne 1 ]]; then
+  stop "Access app, AUD tag or team domain incomplete; not writing vars, not deploying, leaving workers.dev off."
+else
+  write_access_vars
+fi
+
+# ---------------------------------------------------------------- 7. deploy
 # Both configs have "workers_dev": false, so a deploy does not open workers.dev.
 if [[ $DRY_RUN -eq 1 ]]; then
   log "deploy: would deploy $AUDIT_WORKER then $APP_WORKER with workers_dev=false (dry-run)."
 elif [[ $SKIP_DEPLOY -eq 1 ]]; then
-  log "deploy: skipped (--skip-deploy)."
+  log "deploy: skipped (--skip-deploy). vars are in $APP_CONFIG; deploy later to go live."
 else
   pnpm exec wrangler deploy -c "$AUDIT_CONFIG" || stop "audit worker deploy failed."
   pnpm exec wrangler deploy -c "$APP_CONFIG" || stop "app worker deploy failed."
-  log "deploy: deployed $AUDIT_WORKER and $APP_WORKER (workers_dev=false)."
+  log "deploy: deployed $AUDIT_WORKER and $APP_WORKER (workers_dev=false) with Access vars."
 fi
 
-# ---------------------------------------------------------------- 7. Worker auth secrets
-# Set with `wrangler versions secret put` so a new VERSION is created but NOT
-# deployed; it goes live with the next deploy (step 6 on a later run).
-if [[ $DRY_RUN -eq 1 ]]; then
-  log "secrets: would set TEAM_DOMAIN and POLICY_AUD on $APP_WORKER once known (dry-run; values not printed)."
-  log "secrets: Access ready = $ACCESS_READY (app id, AUD and team domain all known)"
+# ---------------------------------------------------------------- 8. BETTER_AUTH_SECRET
+# wrangler secret put deploys a new version. Run it AFTER the main deploy and
+# BEFORE enabling workers.dev, so the route stays off until Access is verified.
+# Never print, store or commit the value. Leave Google and KWE keys unset.
+secret_names() {
+  local body
+  body="$(cf GET "/accounts/$ACCOUNT_ID/workers/scripts/$APP_WORKER/secrets")"
+  if ! cf_ok "$body"; then
+    log "secrets: list failed (HTTP $(CF_HTTP)): $(cf_errors "$body")"
+    return 1
+  fi
+  jq -r '[.result[]?.name] | join(" ")' <<<"$body"
+}
+
+HAS_BETTER_AUTH=0
+if SECRET_NAMES="$(secret_names)"; then
+  if [[ " $SECRET_NAMES " == *" BETTER_AUTH_SECRET "* ]]; then
+    HAS_BETTER_AUTH=1
+    log "secrets: $APP_WORKER already has BETTER_AUTH_SECRET; leaving it in place."
+  else
+    log "secrets: $APP_WORKER has no BETTER_AUTH_SECRET."
+  fi
+fi
+
+if [[ $HAS_BETTER_AUTH -eq 1 ]]; then
+  :
+elif [[ $DRY_RUN -eq 1 ]]; then
+  log "secrets: would generate a 48-character BETTER_AUTH_SECRET and pipe it to wrangler secret put (dry-run; not generating)."
 elif [[ $SKIP_DEPLOY -eq 1 ]]; then
-  log "secrets: skipped (--skip-deploy); nothing changed on the Worker."
-elif [[ $ACCESS_READY -eq 1 ]]; then
-  printf '%s' "$TEAM_DOMAIN" | pnpm exec wrangler versions secret put TEAM_DOMAIN -c "$APP_CONFIG" >/dev/null \
-    || stop "setting TEAM_DOMAIN failed."
-  printf '%s' "$POLICY_AUD" | pnpm exec wrangler versions secret put POLICY_AUD -c "$APP_CONFIG" >/dev/null \
-    || stop "setting POLICY_AUD failed."
-  log "secrets: TEAM_DOMAIN and POLICY_AUD saved on $APP_WORKER as a new, undeployed version (values not printed)."
-  log "secrets: they go live only when that version is deployed (dashboard: Workers > $APP_WORKER > Deployments)."
+  log "secrets: skipped BETTER_AUTH_SECRET (--skip-deploy; wrangler secret put would deploy)."
+elif [[ $ACCESS_READY -ne 1 ]]; then
+  log "secrets: not setting BETTER_AUTH_SECRET because Access is not ready."
 else
-  log "secrets: Access app/AUD/team domain incomplete; Worker auth secrets not set. workers.dev stays off."
+  # openssl rand -hex 24 is 48 hex characters. Stdin only; not stored.
+  if ! openssl rand -hex 24 | pnpm exec wrangler secret put BETTER_AUTH_SECRET -c "$APP_CONFIG"; then
+    stop "setting BETTER_AUTH_SECRET failed."
+  fi
+  log "secrets: BETTER_AUTH_SECRET set on $APP_WORKER (value not printed, stored or committed)."
 fi
 
 # ---------------------------------------------------------------- helpers for route
@@ -336,7 +451,7 @@ verify_access_redirect() { # verify_access_redirect URL -> 0 if 302/303 to *.clo
 
 log "route: current $APP_WORKER workers.dev state: $(route_state)"
 
-# ---------------------------------------------------------------- 8-9. route + verify
+# ---------------------------------------------------------------- 9-10. route + verify
 if [[ $DRY_RUN -eq 1 ]]; then
   log "route: dry-run. Would enable workers.dev only if Access is ready (Access ready = $ACCESS_READY), then verify."
   for p in / /api/health; do verify_access_redirect "https://$WORKERS_HOST$p" || true; done
@@ -357,23 +472,49 @@ else
   log "route: Access redirect verified on workers.dev."
 fi
 
-# ---------------------------------------------------------------- 10. custom domain
+# ---------------------------------------------------------------- 11. custom domain
+detach_custom_domain() {
+  local body id
+  body="$(cf GET "/accounts/$ACCOUNT_ID/workers/domains?hostname=$CUSTOM_HOST")"
+  if ! cf_ok "$body"; then
+    log "custom domain: detach lookup failed (HTTP $(CF_HTTP)): $(cf_errors "$body")"
+    return 1
+  fi
+  id="$(jq -r --arg s "$APP_WORKER" --arg h "$CUSTOM_HOST" \
+    '[.result[]? | select(.service == $s and (.hostname == $h or .hostname == ("https://"+$h))) | .id] | .[0] // empty' <<<"$body")"
+  if [[ -z "$id" ]]; then
+    log "custom domain: no $CUSTOM_HOST attachment to detach"
+    return 0
+  fi
+  body="$(cf DELETE "/accounts/$ACCOUNT_ID/workers/domains/$id")"
+  require_ok "custom domain detach" "$body"
+  log "custom domain: detached $CUSTOM_HOST"
+}
+
 if [[ $ATTACH_CUSTOM_DOMAIN -eq 1 ]]; then
+  # Fresh read-only check immediately before attach, as required.
+  log "custom domain: re-checking zone $ZONE_ID before attach..."
+  read_zone || true
   if [[ "$ZONE_STATUS" != "active" ]]; then
     log "custom domain: zone not active ($ZONE_STATUS); not attaching $CUSTOM_HOST."
   elif [[ $DRY_RUN -eq 1 ]]; then
-    log "custom domain: would attach $CUSTOM_HOST to $APP_WORKER (dry-run)."
+    log "custom domain: would attach $CUSTOM_HOST to $APP_WORKER if the Access app covers it (Access covers custom host = $ACCESS_COVERS_CUSTOM) (dry-run)."
   elif [[ $ACCESS_READY -ne 1 ]]; then
     stop "custom domain: Access app not confirmed; not attaching $CUSTOM_HOST."
+  elif [[ $ACCESS_COVERS_CUSTOM -ne 1 ]]; then
+    stop "custom domain: Access app does not cover $CUSTOM_HOST; not attaching."
   else
     body="$(cf GET "/accounts/$ACCOUNT_ID/workers/domains?hostname=$CUSTOM_HOST")"
-    if cf_ok "$body" && jq -e --arg s "$APP_WORKER" '[.result[]? | select(.service == $s)] | length > 0' >/dev/null <<<"$body"; then
+    if cf_ok "$body" && jq -e --arg s "$APP_WORKER" --arg h "$CUSTOM_HOST" \
+      '[.result[]? | select(.service == $s and (.hostname == $h))] | length > 0' >/dev/null <<<"$body"; then
       log "custom domain: $CUSTOM_HOST already attached to $APP_WORKER"
     else
+      # The only allowed DNS change is the record this Workers custom-domain
+      # attach creates automatically. No other DNS or nameserver edits.
       body="$(cf PUT "/accounts/$ACCOUNT_ID/workers/domains" \
-        "{\"hostname\":\"$CUSTOM_HOST\",\"service\":\"$APP_WORKER\",\"zone_id\":\"$ZONE_ID\"}")"
+        "{\"hostname\":\"$CUSTOM_HOST\",\"service\":\"$APP_WORKER\",\"zone_id\":\"$ZONE_ID\",\"environment\":\"production\"}")"
       require_ok "custom domain attach" "$body"
-      log "custom domain: attached $CUSTOM_HOST"
+      log "custom domain: attached $CUSTOM_HOST (automatic DNS record only)."
     fi
     sleep 30
     ok=1
@@ -381,8 +522,10 @@ if [[ $ATTACH_CUSTOM_DOMAIN -eq 1 ]]; then
       verify_access_redirect "https://$CUSTOM_HOST$p" || ok=0
     done
     if [[ $ok -ne 1 ]]; then
-      stop "custom domain $CUSTOM_HOST did not redirect to Access. Review in the dashboard before sharing the URL."
+      detach_custom_domain || log "custom domain: detach after failed verify also failed; review in the dashboard."
+      stop "custom domain $CUSTOM_HOST did not redirect to Access; detached (or detach failed — see above)."
     fi
+    log "custom domain: Access redirect verified on $CUSTOM_HOST."
   fi
 else
   log "custom domain: skipped (pass --attach-custom-domain)."
