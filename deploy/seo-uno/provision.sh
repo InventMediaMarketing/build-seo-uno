@@ -18,9 +18,11 @@
 #      so workers.dev stays off). Never print, store or commit it.
 #      GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and KEYWORDS_EVERYWHERE_API_KEY
 #      stay unset until collected separately; the app renders without them.
-#   9. Re-enable the workers.dev route for the app ONLY if the Access app exists.
-#  10. Curl-verify an unauthenticated GET / and /api/health are 302 to
-#      *.cloudflareaccess.com. Otherwise turn the route back off and exit 1.
+#   9. workers.dev STAYS OFF (Roman's DoD, Dec 4 3:05 PM ET). The script never
+#      enables it; --no-workers-dev is the default and makes that explicit. If
+#      it is found enabled, the script turns it back off. app.seo.uno behind
+#      Access is the only way in. The Access app may still list the workers.dev
+#      hostname as defense in depth.
 #  11. With --attach-custom-domain: re-check the zone is active, confirm the
 #      Access app covers app.seo.uno, attach the Workers custom domain (the
 #      only allowed DNS change is the record this attach creates), curl-verify
@@ -33,7 +35,9 @@
 #   deploy/seo-uno/provision.sh --dry-run
 #   deploy/seo-uno/provision.sh [--token-env seo-uno-henry] [--d1-id <id>]
 #                               [--attach-custom-domain] [--skip-build]
-#                               [--skip-deploy]
+#                               [--skip-deploy] [--no-workers-dev]
+#   workers.dev is never enabled (default). --no-workers-dev is accepted to
+#   make that explicit.
 #
 # On any permission error the exact Cloudflare error is printed and the
 # script stops. Nothing is made public without Access.
@@ -59,6 +63,7 @@ D1_ID_ARG=""
 ATTACH_CUSTOM_DOMAIN=0
 SKIP_BUILD=0
 SKIP_DEPLOY=0
+NO_WORKERS_DEV=1   # default: never enable workers.dev
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -68,6 +73,7 @@ while [[ $# -gt 0 ]]; do
     --attach-custom-domain) ATTACH_CUSTOM_DOMAIN=1; shift ;;
     --skip-build) SKIP_BUILD=1; shift ;;
     --skip-deploy) SKIP_DEPLOY=1; shift ;;
+    --no-workers-dev) NO_WORKERS_DEV=1; shift ;;
     -h|--help) sed -n '1,30p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -110,7 +116,7 @@ cf() {
 }
 CF_HTTP() { cat "$HTTP_FILE" 2>/dev/null || echo none; }
 
-cf_errors() { jq -c '[.errors[]? | {code, message}]' <<<"$1" 2>/dev/null || echo '[]'; }
+cf_errors() { jq -c '{errors: [.errors[]? | {code, message}], messages: [.messages[]? | if type == "object" then (.message // .) else . end]}' <<<"$1" 2>/dev/null || echo '[]'; }
 cf_ok() { jq -e '.success == true' >/dev/null 2>&1 <<<"$1"; }
 
 require_ok() { # require_ok LABEL BODY
@@ -300,15 +306,19 @@ APP_ID=""
 POLICY_AUD=""
 body="$(cf GET "/accounts/$ACCOUNT_ID/access/apps?per_page=100")"
 require_ok "Access apps read" "$body"
-APP_ID="$(jq -r --arg h "$WORKERS_HOST" --arg n "$ACCESS_APP_NAME" \
-  '[.result[]? | select(.name == $n or .domain == $h or ((.destinations // []) | map(.uri) | index($h))) | .id] | .[0] // empty' <<<"$body")"
+APP_ID="$(jq -r --arg h "$WORKERS_HOST" --arg c "$CUSTOM_HOST" --arg n "$ACCESS_APP_NAME" \
+  '[.result[]? | select(.name == $n or .domain == $h or .domain == $c or ((.destinations // []) | map(.uri) | (index($h) or index($c)))) | .id] | .[0] // empty' <<<"$body")"
+# Primary domain = app.seo.uno when the zone is active (the only way in),
+# else the workers.dev hostname. allowed_idps is an array of IdP UUID strings.
+PRIMARY_HOST="$WORKERS_HOST"
+if [[ " ${HOSTS[*]} " == *" $CUSTOM_HOST "* ]]; then PRIMARY_HOST="$CUSTOM_HOST"; fi
 app_payload() {
-  jq -nc --arg name "$ACCESS_APP_NAME" --arg domain "$WORKERS_HOST" \
+  jq -nc --arg name "$ACCESS_APP_NAME" --arg domain "$PRIMARY_HOST" \
     --argjson dest "$destinations_json" --arg policy "$POLICY_ID" --arg idp "$OTP_ID" \
     '{type:"self_hosted", name:$name, domain:$domain, destinations:$dest,
       session_duration:"24h",
       policies: (if $policy == "" then [] else [{id:$policy, precedence:1}] end),
-      allowed_idps: (if $idp == "" then [] else [{id:$idp}] end),
+      allowed_idps: (if $idp == "" then [] else [$idp] end),
       auto_redirect_to_identity: true}'
 }
 if [[ -n "$APP_ID" ]]; then
@@ -451,26 +461,29 @@ verify_access_redirect() { # verify_access_redirect URL -> 0 if 302/303 to *.clo
 
 log "route: current $APP_WORKER workers.dev state: $(route_state)"
 
-# ---------------------------------------------------------------- 9-10. route + verify
+# ---------------------------------------------------------------- 9-10. workers.dev stays off
+# Never enable workers.dev. If it is on, turn it off. Then record the curl result
+# (expected 404 while off). This does not stop the custom-domain step.
 if [[ $DRY_RUN -eq 1 ]]; then
-  log "route: dry-run. Would enable workers.dev only if Access is ready (Access ready = $ACCESS_READY), then verify."
-  for p in / /api/health; do verify_access_redirect "https://$WORKERS_HOST$p" || true; done
-elif [[ $ACCESS_READY -ne 1 ]]; then
-  stop "Access app not confirmed; leaving workers.dev off."
+  log "route: dry-run. workers.dev will NOT be enabled (no-workers-dev=$NO_WORKERS_DEV, default)."
 else
-  set_route true
-  log "route: workers.dev enabled for $APP_WORKER; verifying Access..."
-  sleep 20
-  ok=1
-  for p in / /api/health; do
-    verify_access_redirect "https://$WORKERS_HOST$p" || ok=0
-  done
-  if [[ $ok -ne 1 ]]; then
+  state="$(route_state)"
+  if jq -e '.enabled == true or .previews_enabled == true' >/dev/null 2>&1 <<<"$state"; then
     set_route false
-    stop "unauthenticated request was not redirected to Cloudflare Access; workers.dev turned back off."
+    log "route: workers.dev was enabled; turned it off. now: $(route_state)"
+  else
+    log "route: workers.dev already off: $state"
   fi
-  log "route: Access redirect verified on workers.dev."
 fi
+for p in / /api/health; do verify_access_redirect "https://$WORKERS_HOST$p" || true; done
+audit_route="$(cf GET "/accounts/$ACCOUNT_ID/workers/scripts/$AUDIT_WORKER/subdomain" | jq -c '.result')"
+if [[ $DRY_RUN -eq 0 ]] && jq -e '.enabled == true or .previews_enabled == true' >/dev/null 2>&1 <<<"$audit_route"; then
+  body="$(cf POST "/accounts/$ACCOUNT_ID/workers/scripts/$AUDIT_WORKER/subdomain"     "{\"enabled\":false,\"previews_enabled\":false}")"
+  require_ok "audit workers.dev route off" "$body"
+  audit_route="$(cf GET "/accounts/$ACCOUNT_ID/workers/scripts/$AUDIT_WORKER/subdomain" | jq -c '.result')"
+  log "route: $AUDIT_WORKER workers.dev was enabled; turned it off."
+fi
+log "route: $AUDIT_WORKER workers.dev state: $audit_route"
 
 # ---------------------------------------------------------------- 11. custom domain
 detach_custom_domain() {

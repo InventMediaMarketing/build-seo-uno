@@ -31,6 +31,8 @@
     "DATABASE_PROVIDER": "d1",
     // TEAM_DOMAIN and POLICY_AUD are written by deploy/seo-uno/provision.sh
     // after the Access app exists. They are plain vars, not secrets.
+    "TEAM_DOMAIN": "https://divine-heart-1ba9.cloudflareaccess.com",
+    "POLICY_AUD": "380c5d6b451f0660dec54efc042f7496ca69e8d5c2e7f547db3897d39a5a36c1",
   },
   "d1_databases": [
     {
