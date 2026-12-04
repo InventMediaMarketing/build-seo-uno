@@ -1,7 +1,8 @@
-import { env } from "cloudflare:workers";
+import { objectStore } from "@/seo-uno/object-store";
+import type { ObjectStore } from "@/seo-uno/object-store";
 
 export async function getJsonFromR2(key: string): Promise<string> {
-  const object = await env.R2.get(key);
+  const object = await objectStore().get(key);
   if (!object) {
     throw new Error("Audit payload not found");
   }
@@ -13,7 +14,7 @@ export async function putTextToR2(
   key: string,
   body: string,
 ): Promise<{ key: string; sizeBytes: number }> {
-  await env.R2.put(key, body, {
+  await objectStore().put(key, body, {
     httpMetadata: {
       contentType: "application/json",
     },
@@ -26,7 +27,7 @@ export async function putTextToR2(
 }
 
 /** Deletes every object under `prefix`; returns how many were removed. */
-export async function deleteR2Prefix(bucket: R2Bucket, prefix: string) {
+export async function deleteR2Prefix(bucket: ObjectStore, prefix: string) {
   let cursor: string | undefined;
   let deleted = 0;
   do {

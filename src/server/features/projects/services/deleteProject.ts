@@ -6,6 +6,7 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { AppError } from "@/server/lib/errors";
 import { deleteR2Prefix } from "@/server/lib/r2";
 import type { ArchivedProjectInput } from "@/types/schemas/projects";
+import { objectStore } from "@/seo-uno/object-store";
 
 /**
  * Permanently deletes an archived project. The database rows go first, in one
@@ -26,8 +27,8 @@ export async function deleteArchivedProject(
   if (!samSessionIds) throw new AppError("NOT_FOUND");
 
   const cleanups: Promise<unknown>[] = [
-    deleteR2Prefix(env.R2, `site-audit/${projectId}/`),
-    deleteProjectAiObjects(env.R2, projectId),
+    deleteR2Prefix(objectStore(), `site-audit/${projectId}/`),
+    deleteProjectAiObjects(objectStore(), projectId),
     DashboardCacheService.deleteGscCache(projectId),
   ];
   // env.d.ts declares the DO binding untyped; narrow so the RPC is typed.

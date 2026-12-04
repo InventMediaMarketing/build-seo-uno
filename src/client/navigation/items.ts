@@ -36,6 +36,11 @@ const projectNavItems = [
     icon: BookmarkSimpleIcon,
   },
   {
+    to: "/p/$projectId/keywords-everywhere" as const,
+    label: "Keywords Everywhere",
+    icon: MagnifyingGlassIcon,
+  },
+  {
     to: "/p/$projectId/rank-tracking" as const,
     label: "Rank Tracking",
     icon: TrendUpIcon,
@@ -153,6 +158,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/keywords-everywhere"),
         byPath("/p/$projectId/audit"),
       ],
     },

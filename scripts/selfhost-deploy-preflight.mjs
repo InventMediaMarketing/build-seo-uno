@@ -35,7 +35,7 @@ if (!existsSync(envFile)) {
     "",
     `  ${cmd("cp deploy/.env.selfhost.example .env.selfhost")}`,
     "",
-    `then set ${em("DATAFORSEO_API_KEY")} (or ${em("TREG_API_TOKEN")}).`,
+    `then optionally set ${em("DATAFORSEO_API_KEY")} (or ${em("TREG_API_TOKEN")}).`,
   );
 }
 const env = {};
@@ -43,9 +43,11 @@ for (const line of readFileSync(envFile, "utf8").split("\n")) {
   const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
   if (match) env[match[1]] = match[2].replace(/^(["'])(.*)\1$/, "$2");
 }
+// seo.uno fork: DataForSEO / treg is optional. With neither key the app still
+// deploys; DataForSEO-backed features show "not connected: no DataForSEO key".
 if (!env.DATAFORSEO_API_KEY?.trim() && !env.TREG_API_TOKEN?.trim()) {
-  fail(
-    `Neither ${em("DATAFORSEO_API_KEY")} nor ${em("TREG_API_TOKEN")} is set in ${envFile} — see docs/DATAFORSEO_API_KEY.md for how to get one.`,
+  console.warn(
+    `\n${em("deploy:selfhost:")} neither ${em("DATAFORSEO_API_KEY")} nor ${em("TREG_API_TOKEN")} is set in ${envFile} — continuing; DataForSEO-backed features will show "not connected: no DataForSEO key".\n`,
   );
 }
 // Mirrors the stack's default (deploy/alchemy/alchemy.run.ts): an unset

@@ -81,7 +81,10 @@ const PROD_NAMES = {
   oauthKv: "OAUTH_KV",
 } as const;
 
-const makeResources = (stage: string, usesD1: boolean) => {
+// seo.uno fork: object storage falls back to KV when no R2 bucket is bound
+// (src/seo-uno/object-store.ts). R2 activation on a free account needs a
+// payment method, so SEO_UNO_OBJECT_STORE=kv skips creating and binding R2.
+const makeResources = (stage: string, usesD1: boolean, withR2: boolean) => {
   const prod = stage === HOSTED_PROD_STAGE;
   // Prod adopts the LIVE resources; retain makes `alchemy destroy --stage
   // hosted-prod` (or an orphaning refactor) forget state instead of deleting
@@ -101,24 +104,28 @@ const makeResources = (stage: string, usesD1: boolean) => {
           }).pipe(keep),
         }
       : {}),
-    R2: Cloudflare.R2.Bucket("R2", {
-      name: prod ? PROD_NAMES.r2 : `open-seo-r2-${stage}`,
-      // Expire cached DataForSEO responses. Prod's lifecycle rules are
-      // dashboard-managed; its props stay omitted so alchemy leaves them be.
-      ...(prod
-        ? {}
-        : {
-            lifecycleRules: [
-              {
-                id: "dataforseo-cache-expiry",
-                prefix: "dataforseo-cache/",
-                deleteObjectsTransition: {
-                  condition: { type: "Age", maxAge: 7 * 24 * 60 * 60 },
-                },
-              },
-            ],
-          }),
-    }).pipe(keep),
+    ...(withR2
+      ? {
+          R2: Cloudflare.R2.Bucket("R2", {
+            name: prod ? PROD_NAMES.r2 : `open-seo-r2-${stage}`,
+            // Expire cached DataForSEO responses. Prod's lifecycle rules are
+            // dashboard-managed; its props stay omitted so alchemy leaves them be.
+            ...(prod
+              ? {}
+              : {
+                  lifecycleRules: [
+                    {
+                      id: "dataforseo-cache-expiry",
+                      prefix: "dataforseo-cache/",
+                      deleteObjectsTransition: {
+                        condition: { type: "Age", maxAge: 7 * 24 * 60 * 60 },
+                      },
+                    },
+                  ],
+                }),
+          }).pipe(keep),
+        }
+      : {}),
     KV: Cloudflare.KV.Namespace("KV", {
       title: prod ? PROD_NAMES.kv : `open-seo-kv-${stage}`,
     }).pipe(keep),
@@ -435,11 +442,11 @@ const requireDataForSeoCredentials = (prod: boolean) =>
         new Error("hosted-prod requires DATAFORSEO_API_KEY."),
       );
     }
+    // seo.uno fork: self-host deploys without DataForSEO / treg. The app shows
+    // "not connected: no DataForSEO key" for DataForSEO-backed features.
     if (!dataforseoApiKey && !tregApiToken) {
-      return yield* Effect.die(
-        new Error(
-          "Set DATAFORSEO_API_KEY or TREG_API_TOKEN — see docs/DATAFORSEO_API_KEY.md.",
-        ),
+      yield* Console.log(
+        'seo.uno: no DATAFORSEO_API_KEY / TREG_API_TOKEN — deploying anyway; DataForSEO-backed features show "not connected: no DataForSEO key".',
       );
     }
   });
@@ -539,7 +546,11 @@ export default Alchemy.Stack(
     // Created once and bound into BOTH workers — they share the same
     // D1/KV/R2 (and prod Hyperdrive). OAUTH_KV and FLAGS stay
     // app-worker-only.
-    const resources = makeResources(stage, databaseProvider !== "postgres");
+    const resources = makeResources(
+      stage,
+      databaseProvider !== "postgres",
+      (yield* optionalVar("SEO_UNO_OBJECT_STORE")).toLowerCase() !== "kv",
+    );
 
     // Aux worker: the site-audit engine (src/audit-worker.ts) — the
     // SiteAuditWorkflow orchestrator and the per-audit AuditScratchpad DO.
@@ -566,7 +577,7 @@ export default Alchemy.Stack(
       env: {
         ...(resources.DB ? { DB: resources.DB } : {}),
         KV: resources.KV,
-        R2: resources.R2,
+        ...(resources.R2 ? { R2: resources.R2 } : {}),
         // Deliberately NOT ...dataEnv: this worker crawls and parses
         // attacker-influenced HTML, so it gets only the secrets its code
         // path reads — DataForSEO / treg (Lighthouse), Autumn (metering),

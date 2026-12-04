@@ -90,6 +90,8 @@ describe("maybeSendSelfHostHeartbeat", () => {
     vi.stubEnv("AUTH_MODE", "cloudflare_access");
     vi.stubEnv("OPENSEO_TELEMETRY_DISABLED", "");
     vi.stubEnv("DO_NOT_TRACK", "");
+    // seo.uno fork: upstream behaviour applies only when telemetry is enabled.
+    vi.stubEnv("SEO_UNO_TELEMETRY_ENABLED", "1");
   });
 
   afterEach(() => {
@@ -153,6 +155,21 @@ describe("maybeSendSelfHostHeartbeat", () => {
     expect(harness.claimHeartbeat).not.toHaveBeenCalled();
     expect(harness.sendHeartbeat).not.toHaveBeenCalled();
   });
+
+  it.each([undefined, "", "0", "false", "off"])(
+    "seo.uno: sends nothing when SEO_UNO_TELEMETRY_ENABLED=%s (default off)",
+    async (value) => {
+      vi.stubEnv("SEO_UNO_TELEMETRY_ENABLED", value);
+      const harness = createHarness();
+
+      await runHeartbeat(harness);
+      await incrementSelfHostMcpToolCallCount();
+
+      expect(harness.claimHeartbeat).not.toHaveBeenCalled();
+      expect(harness.sendHeartbeat).not.toHaveBeenCalled();
+      expect(dbMocks.onConflictDoUpdate).not.toHaveBeenCalled();
+    },
+  );
 
   it("includes the setup-issue summary in heartbeat properties", async () => {
     const harness = createHarness();

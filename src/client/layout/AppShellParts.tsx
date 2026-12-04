@@ -48,8 +48,10 @@ function SeoApiStatusBanners({
             </>
           ) : (
             <>
-              Setup needed: add your DataForSEO API key to use OpenSEO features.
-              See the quick steps on the {helpLink}.
+              {/* seo.uno fork: explicit not-connected state, no invented data. */}
+              <strong>not connected: no DataForSEO key.</strong>{" "}
+              DataForSEO-backed features are unavailable until a key (or treg
+              token) is set. See the quick steps on the {helpLink}.
             </>
           )}
         </AppBanner>
@@ -118,7 +120,7 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
             <DialogTitle>
               {everyApp
                 ? "DataForSEO isn't set up yet"
-                : "One quick setup step"}
+                : "not connected: no DataForSEO key"}
             </DialogTitle>
             <DialogDescription>
               {everyApp ? (
@@ -128,7 +130,7 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
                   <code>TREG_API_TOKEN</code> to use treg instead.
                 </>
               ) : (
-                "Add your DataForSEO API key to start using OpenSEO."
+                "not connected: no DataForSEO key. DataForSEO-backed features are unavailable until a key (or treg token) is set."
               )}
             </DialogDescription>
           </div>

@@ -20,6 +20,7 @@ import {
 } from "@/server/lib/runtime-env";
 import { getSetupIssueSummary } from "@/server/lib/setup-status";
 import { isTelemetryOptOutValue } from "@/shared/selfhost-checks";
+import { isSeoUnoTelemetryEnabled } from "@/seo-uno/flags";
 
 const SELF_HOST_POSTHOG_KEY =
   "phc_xaXj4vE4LikxfvR7q6EHemAYNBSZW4hQkqor7fpf8aGT";
@@ -124,6 +125,14 @@ function isNonProductionBuild() {
 }
 
 async function telemetryIsDisabled() {
+  // seo.uno fork: telemetry is off unless SEO_UNO_TELEMETRY_ENABLED is set.
+  if (
+    !isSeoUnoTelemetryEnabled(
+      await getOptionalEnvValue("SEO_UNO_TELEMETRY_ENABLED"),
+    )
+  ) {
+    return true;
+  }
   if (await isHostedServerAuthMode()) return true;
   // Off on Every App installs for now.
   if (isEveryAppAuthMode(await getOptionalEnvValue("AUTH_MODE"))) return true;

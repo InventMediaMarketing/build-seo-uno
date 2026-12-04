@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import { z } from "zod";
 import {
   buildCacheKey,
@@ -9,6 +8,7 @@ import {
 import { deleteR2Prefix } from "@/server/lib/r2";
 import { DataRefreshClaimRepository } from "@/server/features/dashboard/repositories/DataRefreshClaimRepository";
 import { AppError, asAppError } from "@/server/lib/errors";
+import { objectStore } from "@/seo-uno/object-store";
 
 // Cached provider responses are disposable; keep them longer than their refresh
 // cadence so credit/provider failures can display the last successful result.
@@ -88,7 +88,7 @@ function gscNamespace(projectId: string, name: string) {
 
 async function deleteGscCache(projectId: string) {
   return deleteR2Prefix(
-    env.R2,
+    objectStore(),
     cacheObjectPrefix(`dashboard:gsc:${projectId}`),
   );
 }
