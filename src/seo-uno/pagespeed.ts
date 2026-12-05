@@ -19,12 +19,6 @@ export const PSI_ENDPOINT =
 export const PSI_STRATEGIES = ["mobile", "desktop"] as const;
 export type PsiStrategy = (typeof PSI_STRATEGIES)[number];
 
-export type PsiMetric = {
-  /** Lab milliseconds, or CLS unit for shift. Null when PSI omitted it. */
-  value: number | null;
-  display: string | null;
-};
-
 export type PsiLabMetrics = {
   performanceScore: number | null;
   lcpMs: number | null;
