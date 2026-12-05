@@ -111,23 +111,51 @@
   }
 }
 
-/* Collapsed icon rail: line nav and footer icons up under the 32px logo. */
-[data-collapsible="icon"] [data-sidebar="header"],
-[data-collapsible="icon"] [data-sidebar="content"],
-[data-collapsible="icon"] [data-sidebar="footer"],
-[data-collapsible="icon"] [data-sidebar="group"],
-[data-collapsible="icon"] [data-sidebar="group-content"],
-[data-collapsible="icon"] [data-sidebar="menu"] {
+/* Expanded desktop sidebar: restore the v1 inset measured from
+   after-expanded-light.png / Playwright (logo image left = 16px =
+   header 12px + brand 4px; nav menu-button left = 8px). These rules
+   must not apply when the rail is collapsed. */
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="header"] {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+[data-slot="sidebar"][data-state="expanded"] .seo-uno-sidebar-brand {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="group"],
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="footer"] {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Collapsed icon rail only: center nav and footer icons on the 32px logo.
+   Require both data-state=collapsed and data-collapsible=icon so this
+   cannot zero expanded-state padding. */
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="header"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="content"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="footer"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="group"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="group-content"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu"] {
   align-items: center;
   padding-left: 0;
   padding-right: 0;
 }
-[data-collapsible="icon"] [data-sidebar="menu-item"] {
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu-item"] {
   display: flex;
   justify-content: center;
   width: 100%;
 }
-[data-collapsible="icon"] [data-sidebar="menu-button"] {
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu-button"] {
   margin-inline: auto;
 }
 
