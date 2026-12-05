@@ -184,6 +184,9 @@ describe("fetchPagespeed", () => {
       status: 403,
       pulledAt,
     });
+    if (result.ok) {
+      throw new Error("expected a blocked PsiResult");
+    }
     expect(result.reason).toContain("BLOCKED (key/quota)");
     expect(result.reason).toContain("The request is missing a valid API key.");
   });
