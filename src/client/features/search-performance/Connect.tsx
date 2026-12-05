@@ -3,6 +3,7 @@ import {
   ChartLineIcon,
   TargetIcon,
 } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 
 const FEATURES = [
@@ -34,15 +35,27 @@ export function ConnectSearchConsole({ projectId }: { projectId: string }) {
       projectId={projectId}
       start
       footer={
-        <ul className="sp-start-features" aria-label="What you'll see here">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <li key={title}>
-              <Icon aria-hidden />
-              <b>{title}</b>
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="sp-start-features" aria-label="What you'll see here">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <Icon aria-hidden />
+                <b>{title}</b>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="sp-connect-settings-hint">
+            You can also connect from{" "}
+            <Link
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId }}
+            >
+              Project settings → Integrations
+            </Link>
+            .
+          </p>
+        </>
       }
     />
   );

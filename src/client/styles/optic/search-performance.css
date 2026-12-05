@@ -978,3 +978,16 @@
   border-radius: 50%;
   background: #fff;
 }
+
+/* seo.uno: source / provider / pulled_at on GSC Insights */
+.sp-provenance,
+.sp-connect-settings-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted-foreground, #5c6570);
+}
+.sp-connect-settings-hint a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

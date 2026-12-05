@@ -12,6 +12,7 @@ export const SEARCH_PERFORMANCE_RANGES = [
   "last_7_days",
   "last_28_days",
   "last_3_months",
+  "last_16_months",
 ] as const;
 
 /** Search Console reports the page offers. Discover and Google News have no

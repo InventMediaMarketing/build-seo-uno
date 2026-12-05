@@ -19,6 +19,7 @@ import {
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { gscProvenance } from "@/seo-uno/gsc-feed";
 import type { GscBrandedClassification } from "@/shared/gsc";
 import {
   type SearchPerformanceType,
@@ -168,6 +169,10 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
 
       return {
         connected: true as const,
+        ...gscProvenance({
+          connected: true,
+          siteUrl: current.siteUrl,
+        }),
         range: {
           startDate,
           endDate,
@@ -185,7 +190,10 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
       };
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
+        return {
+          connected: false as const,
+          ...gscProvenance({ connected: false }),
+        };
       }
       throw error;
     }
@@ -245,6 +253,10 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
 
       return {
         connected: true as const,
+        ...gscProvenance({
+          connected: true,
+          siteUrl: result.siteUrl,
+        }),
         dimension: data.dimension,
         page: data.page,
         pageSize: data.pageSize,
@@ -257,7 +269,10 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
       };
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
+        return {
+          connected: false as const,
+          ...gscProvenance({ connected: false }),
+        };
       }
       throw error;
     }
@@ -288,6 +303,10 @@ export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
 
     return {
       dimension: data.dimension,
+      ...gscProvenance({
+        connected: true,
+        siteUrl: result.siteUrl,
+      }),
       rows: toDimensionRows(result.rows),
     };
   });
@@ -324,11 +343,18 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
       ]);
       return {
         connected: true as const,
+        ...gscProvenance({
+          connected: true,
+          siteUrl: current.siteUrl,
+        }),
         ...buildClickChanges(current.rows, previous.rows, COMPARISON_ROW_LIMIT),
       };
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
+        return {
+          connected: false as const,
+          ...gscProvenance({ connected: false }),
+        };
       }
       throw error;
     }
@@ -384,6 +410,10 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
       ]);
       return {
         connected: true as const,
+        ...gscProvenance({
+          connected: true,
+          siteUrl: current.siteUrl,
+        }),
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
         trend: buildDailyTrend(current.rows, startDate, endDate),
@@ -392,7 +422,10 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
       };
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
+        return {
+          connected: false as const,
+          ...gscProvenance({ connected: false }),
+        };
       }
       throw error;
     }
