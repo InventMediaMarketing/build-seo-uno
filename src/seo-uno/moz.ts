@@ -194,7 +194,10 @@ function jsonRpcError(
   const code = payload.error.code;
   const message = payload.error.message;
   return {
-    code: code === undefined || code === null ? "unknown" : String(code),
+    code:
+      typeof code === "string" || typeof code === "number"
+        ? String(code)
+        : "unknown",
     message:
       typeof message === "string" && message.trim()
         ? message.slice(0, 300)

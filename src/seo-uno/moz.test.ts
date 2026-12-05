@@ -27,6 +27,17 @@ const now = () => new Date("2026-12-04T22:40:00.000Z");
 const month = "2026-12";
 const siteKey = mozCacheKey("site", "https://thankfulvibe.com/", month);
 
+function readRpcId(body: unknown): string {
+  if (typeof body !== "object" || body === null || !("id" in body)) {
+    throw new Error("expected JSON-RPC id");
+  }
+  const id = body.id;
+  if (typeof id !== "string") {
+    throw new Error("expected string JSON-RPC id");
+  }
+  return id;
+}
+
 function jsonOk(payload: unknown): Response {
   return new Response(JSON.stringify(payload), { status: 200 });
 }
@@ -109,7 +120,7 @@ describe("mozJsonRpc cache, cap and throttle", () => {
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
     expect(body).toHaveProperty("id");
-    const rpcId = (body as unknown as { id: unknown }).id;
+    const rpcId = readRpcId(body);
     expect(typeof rpcId).toBe("string");
     expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
     expect(rpcId).not.toBe(siteKey);
@@ -263,7 +274,7 @@ describe("fetchMozSiteMetrics", () => {
       throw new Error("expected JSON-RPC body");
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
-    const rpcId = (body as unknown as { id: unknown }).id;
+    const rpcId = readRpcId(body);
     expect(typeof rpcId).toBe("string");
     expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
     expect(rpcId).not.toBe(
