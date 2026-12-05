@@ -89,22 +89,14 @@
   overflow: visible;
 }
 
-/* display:grid must not override Tailwind md:hidden, or the mobile
-   wordmark leaks into the desktop main top bar. */
+/* The top bar (and its sidebar toggle) stays visible at every breakpoint.
+   Only the centered wordmark is hidden from the md breakpoint up, so the
+   sidebar logo is the only brand on desktop. */
 .seo-uno-mobile-topbar {
+  display: grid;
   grid-template-columns: 2.5rem 1fr 2.5rem;
   align-items: center;
   column-gap: 0;
-}
-@media (max-width: 767.98px) {
-  .seo-uno-mobile-topbar {
-    display: grid;
-  }
-}
-@media (min-width: 768px) {
-  .seo-uno-mobile-topbar {
-    display: none !important;
-  }
 }
 .seo-uno-mobile-topbar-brand {
   justify-self: center;
@@ -112,6 +104,11 @@
   align-items: center;
   justify-content: center;
   overflow: visible;
+}
+@media (min-width: 768px) {
+  .seo-uno-mobile-topbar-brand {
+    display: none !important;
+  }
 }
 
 /* Collapsed icon rail: line nav and footer icons up under the 32px logo. */

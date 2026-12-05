@@ -146,7 +146,7 @@ export function AuthenticatedAppLayout({
 
 function MobileTopBar() {
   return (
-    <div className="seo-uno-mobile-topbar shrink-0 border-b border-border bg-card px-2 py-2 md:hidden">
+    <div className="seo-uno-mobile-topbar shrink-0 border-b border-border bg-card px-2 py-2">
       <div className="justify-self-start">
         <SidebarTrigger aria-label="Toggle sidebar" />
       </div>
