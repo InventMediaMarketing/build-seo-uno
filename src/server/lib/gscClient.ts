@@ -3,6 +3,7 @@ import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
 import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 import { GscApiError, GscTokenError } from "./gscErrors";
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 
 export { GscApiError, GscTokenError } from "./gscErrors";
 
@@ -129,7 +130,7 @@ export function createGscClient(opts: {
       return { fetch: gatewayFetch, headers: {} };
     }
     return {
-      fetch,
+      fetch: boundGlobalFetch,
       headers: { Authorization: `Bearer ${await getToken()}` },
     };
   }

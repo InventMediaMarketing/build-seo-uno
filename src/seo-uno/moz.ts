@@ -225,7 +225,8 @@ export async function mozJsonRpc(
     method,
     params,
   };
-  const response = await deps.fetch(MOZ_ENDPOINT, {
+  const fetchFn = deps.fetch;
+  const response = await fetchFn(MOZ_ENDPOINT, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

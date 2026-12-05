@@ -11,6 +11,8 @@
  *   form: dataSource=gkp, country=us, currency=usd, kw[]=<keyword> (max 100)
  */
 
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
+
 export const KWE_PROVIDER = "Keywords Everywhere";
 export const KWE_ENDPOINT =
   "https://api.keywordseverywhere.com/v1/get_keyword_data";
@@ -118,7 +120,7 @@ export async function fetchKeywordsEverywhere(
   }
   const list = normalizeKeywords(keywords);
   const now = options.now ?? (() => new Date());
-  const doFetch = options.fetchImpl ?? fetch;
+  const doFetch = options.fetchImpl ?? boundGlobalFetch;
   if (list.length === 0) {
     return {
       connected: true,

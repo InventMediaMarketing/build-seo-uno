@@ -323,7 +323,8 @@ export async function runSerpApiSearch(
   if (location) url.searchParams.set("location", location);
   url.searchParams.set("api_key", request.apiKey);
 
-  const response = await deps.fetch(url.toString(), { method: "GET" });
+  const fetchFn = deps.fetch;
+  const response = await fetchFn(url.toString(), { method: "GET" });
   const text = await response.text();
   let payload: unknown;
   try {

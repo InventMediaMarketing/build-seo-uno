@@ -14,6 +14,8 @@
  * contain the key are redacted in errors and must never be logged in full.
  */
 
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
+
 export const PSI_PROVIDER = "PageSpeed Insights";
 export const PSI_SOURCE =
   "Google PageSpeed Insights API v5 (lab Lighthouse + field CrUX)";
@@ -298,7 +300,7 @@ export async function fetchPagespeed(
     endpoint.searchParams.set("key", apiKey);
   }
 
-  const fetchFn = options.fetch ?? fetch;
+  const fetchFn = options.fetch ?? boundGlobalFetch;
   let response: Response;
   try {
     response = await fetchFn(endpoint.toString(), {

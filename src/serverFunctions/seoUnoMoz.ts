@@ -12,6 +12,7 @@ import {
   parseMonthlyRowCap,
   utcMonth,
 } from "@/seo-uno/moz";
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 
 function isKvBinding(value: unknown): value is MozKvBinding {
   if (typeof value !== "object" || value === null) return false;
@@ -111,7 +112,7 @@ export const getMozSiteMetrics = createServerFn({ method: "POST" })
     }
     try {
       const result = await fetchMozSiteMetrics(domain, conn.token, {
-        fetch,
+        fetch: boundGlobalFetch,
         store: conn.store,
         throttle,
         cap: conn.monthlyRowCap,
