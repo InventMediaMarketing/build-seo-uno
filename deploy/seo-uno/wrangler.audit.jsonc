@@ -20,6 +20,10 @@
     // seo.uno fork: default-on daily DataForSEO spend cap (USD, UTC day).
     // "off" / "0" / "unlimited" disables it. Not a secret.
     "DATAFORSEO_DAILY_CAP_USD": "2",
+    // Pin the public origin so Google OAuth redirect_uris are always
+    // https://app.seo.uno/api/{gsc,ga4}/oauth/callback, never workers.dev
+    // or an internal request host. getPublicOrigin() reads this first.
+    "PUBLIC_ORIGIN": "https://app.seo.uno",
   },
   "d1_databases": [
     {

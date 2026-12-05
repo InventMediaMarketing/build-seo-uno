@@ -12,6 +12,15 @@ function getForwardedProtocol(request: Request) {
 }
 
 export function getPublicOrigin(request: Request) {
+  // A pinned public origin wins over the request URL. seo.uno sets
+  // PUBLIC_ORIGIN=https://app.seo.uno so Google OAuth redirect_uris never
+  // pick up workers.dev or an internal/forwarded host. Unset, existing
+  // mode-specific behavior is unchanged.
+  const pinned = env.PUBLIC_ORIGIN?.trim();
+  if (pinned) {
+    return new URL(pinned).origin;
+  }
+
   // Behind the standalone Docker edition's Nginx the forwarded host is just
   // the client's Host header, so the configured origin is the trusted one
   // (auth.ts validates BETTER_AUTH_URL when the auth instance is built). The

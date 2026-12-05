@@ -62,6 +62,9 @@ declare namespace Cloudflare {
     POSTHOG_HOST?: string;
     BETTER_AUTH_SECRET?: string;
     BETTER_AUTH_URL?: string;
+    // Optional pin for absolute public URLs (Google OAuth redirect_uris).
+    // When set, getPublicOrigin uses this origin instead of the request host.
+    PUBLIC_ORIGIN?: string;
     // Encrypts saved Shopify crawler signatures. Kept separate from
     // BETTER_AUTH_SECRET so the audit worker never holds the auth secret.
     CRAWLER_ACCESS_SECRET?: string;

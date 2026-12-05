@@ -7,6 +7,7 @@ vi.mock("cloudflare:workers", () => ({ env }));
 afterEach(() => {
   delete env.AUTH_MODE;
   delete env.BETTER_AUTH_URL;
+  delete env.PUBLIC_ORIGIN;
   delete env.OPENSEO_OPERATOR_SECRET;
 });
 
@@ -58,6 +59,32 @@ describe("getPublicOrigin", () => {
     });
 
     expect(getPublicOrigin(request)).toBe("https://app.openseo.so");
+  });
+
+  it("pins PUBLIC_ORIGIN over workers.dev, forwarded hosts, and BETTER_AUTH_URL", () => {
+    env.AUTH_MODE = "cloudflare_access";
+    env.BETTER_AUTH_URL = "https://should-not-win.example";
+    env.PUBLIC_ORIGIN = "https://app.seo.uno/";
+    const request = new Request(
+      "https://build-seo-uno.inventmedia.workers.dev/api/gsc/oauth/callback",
+      {
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "evil.test",
+        },
+      },
+    );
+
+    expect(getPublicOrigin(request)).toBe("https://app.seo.uno");
+  });
+
+  it("uses the request origin in cloudflare_access mode when PUBLIC_ORIGIN is unset", () => {
+    env.AUTH_MODE = "cloudflare_access";
+    const request = new Request(
+      "https://app.seo.uno/p/1/settings/integrations",
+    );
+
+    expect(getPublicOrigin(request)).toBe("https://app.seo.uno");
   });
 });
 
