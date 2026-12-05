@@ -125,6 +125,11 @@ import {
   listSiteAuditsTool,
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
+import {
+  keywordPlannerIdeasTool,
+  keywordPlannerMetricsTool,
+  keywordPlannerStatusTool,
+} from "@/server/mcp/tools/keyword-planner-tools";
 import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
 import { registerWidgetResource } from "@/server/mcp/widget-resource";
 import { rememberWidgetResult } from "@/server/mcp/widget-results";
@@ -312,6 +317,9 @@ export function registerOpenSeoTools(
   register(listBusinessCategoriesTool);
   register(getLocalRankGridTool);
   register(getKeywordMetricsTool);
+  register(keywordPlannerStatusTool);
+  register(keywordPlannerIdeasTool);
+  register(keywordPlannerMetricsTool);
   register(listSearchConsoleSitesTool);
   register(setSearchConsoleSiteTool);
   register(getSearchConsolePerformanceTool);

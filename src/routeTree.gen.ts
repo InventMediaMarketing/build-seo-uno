@@ -58,6 +58,7 @@ import { Route as AppPProjectIdBacklinksRouteImport } from './routes/_app/p/$pro
 import { Route as AppPProjectIdBrandLookupRouteImport } from './routes/_app/p/$projectId/brand-lookup'
 import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$projectId/context'
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
+import { Route as AppPProjectIdKeywordPlannerRouteImport } from './routes/_app/p/$projectId/keyword-planner'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdKeywordsEverywhereRouteImport } from './routes/_app/p/$projectId/keywords-everywhere'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
@@ -69,6 +70,7 @@ import { Route as AppPProjectIdSearchPerformanceRouteImport } from './routes/_ap
 import { Route as AppPProjectIdSettingsRouteImport } from './routes/_app/p/$projectId/settings'
 import { Route as ApiGa4OauthCallbackRouteImport } from './routes/api/ga4/oauth/callback'
 import { Route as ApiGscOauthCallbackRouteImport } from './routes/api/gsc/oauth/callback'
+import { Route as ApiV1FeedsIndexRouteImport } from './routes/api/v1/feeds/index'
 import { Route as AppPProjectIdAiVisibilityIndexRouteImport } from './routes/_app/p/$projectId/ai-visibility/index'
 import { Route as AppPProjectIdAiVisibilityResearchRouteImport } from './routes/_app/p/$projectId/ai-visibility/research'
 import { Route as AppPProjectIdAuditIndexRouteImport } from './routes/_app/p/$projectId/audit/index'
@@ -82,6 +84,9 @@ import { Route as AppPProjectIdReportsTemplatesRouteImport } from './routes/_app
 import { Route as AppPProjectIdSettingsIndexRouteImport } from './routes/_app/p/$projectId/settings/index'
 import { Route as AppPProjectIdSettingsContextRouteImport } from './routes/_app/p/$projectId/settings/context'
 import { Route as AppPProjectIdSettingsIntegrationsRouteImport } from './routes/_app/p/$projectId/settings/integrations'
+import { Route as ApiV1FeedsKeywordPlannerIndexRouteImport } from './routes/api/v1/feeds/keyword-planner/index'
+import { Route as ApiV1FeedsKeywordPlannerIdeasRouteImport } from './routes/api/v1/feeds/keyword-planner/ideas'
+import { Route as ApiV1FeedsKeywordPlannerMetricsRouteImport } from './routes/api/v1/feeds/keyword-planner/metrics'
 import { Route as ReportMapGrantZXYRouteImport } from './routes/report-map/$grant/$z/$x/$y'
 import { Route as AppPProjectIdAiVisibilityPromptsPromptIdRouteImport } from './routes/_app/p/$projectId/ai-visibility/prompts/$promptId'
 import { Route as AppPProjectIdAuditIssuesResultIdRouteImport } from './routes/_app/p/$projectId/audit/issues/$resultId'
@@ -335,6 +340,12 @@ const AppPProjectIdDomainRoute = AppPProjectIdDomainRouteImport.update({
   path: '/domain',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdKeywordPlannerRoute =
+  AppPProjectIdKeywordPlannerRouteImport.update({
+    id: '/keyword-planner',
+    path: '/keyword-planner',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
 const AppPProjectIdKeywordsRoute = AppPProjectIdKeywordsRouteImport.update({
   id: '/keywords',
   path: '/keywords',
@@ -392,6 +403,11 @@ const ApiGa4OauthCallbackRoute = ApiGa4OauthCallbackRouteImport.update({
 const ApiGscOauthCallbackRoute = ApiGscOauthCallbackRouteImport.update({
   id: '/api/gsc/oauth/callback',
   path: '/api/gsc/oauth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1FeedsIndexRoute = ApiV1FeedsIndexRouteImport.update({
+  id: '/api/v1/feeds/',
+  path: '/api/v1/feeds/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppPProjectIdAiVisibilityIndexRoute =
@@ -471,6 +487,24 @@ const AppPProjectIdSettingsIntegrationsRoute =
     path: '/integrations',
     getParentRoute: () => AppPProjectIdSettingsRoute,
   } as any)
+const ApiV1FeedsKeywordPlannerIndexRoute =
+  ApiV1FeedsKeywordPlannerIndexRouteImport.update({
+    id: '/api/v1/feeds/keyword-planner/',
+    path: '/api/v1/feeds/keyword-planner/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1FeedsKeywordPlannerIdeasRoute =
+  ApiV1FeedsKeywordPlannerIdeasRouteImport.update({
+    id: '/api/v1/feeds/keyword-planner/ideas',
+    path: '/api/v1/feeds/keyword-planner/ideas',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1FeedsKeywordPlannerMetricsRoute =
+  ApiV1FeedsKeywordPlannerMetricsRouteImport.update({
+    id: '/api/v1/feeds/keyword-planner/metrics',
+    path: '/api/v1/feeds/keyword-planner/metrics',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ReportMapGrantZXYRoute = ReportMapGrantZXYRouteImport.update({
   id: '/report-map/$grant/$z/$x/$y',
   path: '/report-map/$grant/$z/$x/$y',
@@ -541,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/keyword-planner': typeof AppPProjectIdKeywordPlannerRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -553,6 +588,7 @@ export interface FileRoutesByFullPath {
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
+  '/api/v1/feeds/': typeof ApiV1FeedsIndexRoute
   '/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
   '/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
@@ -560,6 +596,8 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/reports/templates': typeof AppPProjectIdReportsTemplatesRoute
   '/p/$projectId/settings/context': typeof AppPProjectIdSettingsContextRoute
   '/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
+  '/api/v1/feeds/keyword-planner/ideas': typeof ApiV1FeedsKeywordPlannerIdeasRoute
+  '/api/v1/feeds/keyword-planner/metrics': typeof ApiV1FeedsKeywordPlannerMetricsRoute
   '/report-map/$grant/$z/$x/$y': typeof ReportMapGrantZXYRoute
   '/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
@@ -567,6 +605,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
   '/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
+  '/api/v1/feeds/keyword-planner/': typeof ApiV1FeedsKeywordPlannerIndexRoute
   '/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
@@ -614,6 +653,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/keyword-planner': typeof AppPProjectIdKeywordPlannerRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
@@ -623,6 +663,7 @@ export interface FileRoutesByTo {
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
+  '/api/v1/feeds': typeof ApiV1FeedsIndexRoute
   '/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
   '/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
@@ -630,6 +671,8 @@ export interface FileRoutesByTo {
   '/p/$projectId/reports/templates': typeof AppPProjectIdReportsTemplatesRoute
   '/p/$projectId/settings/context': typeof AppPProjectIdSettingsContextRoute
   '/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
+  '/api/v1/feeds/keyword-planner/ideas': typeof ApiV1FeedsKeywordPlannerIdeasRoute
+  '/api/v1/feeds/keyword-planner/metrics': typeof ApiV1FeedsKeywordPlannerMetricsRoute
   '/report-map/$grant/$z/$x/$y': typeof ReportMapGrantZXYRoute
   '/p/$projectId/ai-visibility': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit': typeof AppPProjectIdAuditIndexRoute
@@ -637,6 +680,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports': typeof AppPProjectIdReportsIndexRoute
   '/p/$projectId/settings': typeof AppPProjectIdSettingsIndexRoute
+  '/api/v1/feeds/keyword-planner': typeof ApiV1FeedsKeywordPlannerIndexRoute
   '/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
@@ -691,6 +735,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/_app/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/_app/p/$projectId/keyword-planner': typeof AppPProjectIdKeywordPlannerRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -703,6 +748,7 @@ export interface FileRoutesById {
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
+  '/api/v1/feeds/': typeof ApiV1FeedsIndexRoute
   '/_app/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
   '/_app/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/_app/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
@@ -710,6 +756,8 @@ export interface FileRoutesById {
   '/_app/p/$projectId/reports/templates': typeof AppPProjectIdReportsTemplatesRoute
   '/_app/p/$projectId/settings/context': typeof AppPProjectIdSettingsContextRoute
   '/_app/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
+  '/api/v1/feeds/keyword-planner/ideas': typeof ApiV1FeedsKeywordPlannerIdeasRoute
+  '/api/v1/feeds/keyword-planner/metrics': typeof ApiV1FeedsKeywordPlannerMetricsRoute
   '/report-map/$grant/$z/$x/$y': typeof ReportMapGrantZXYRoute
   '/_app/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/_app/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
@@ -717,6 +765,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/_app/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
   '/_app/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
+  '/api/v1/feeds/keyword-planner/': typeof ApiV1FeedsKeywordPlannerIndexRoute
   '/_app/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/_app/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
@@ -769,6 +818,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
+    | '/p/$projectId/keyword-planner'
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
     | '/p/$projectId/local-seo'
@@ -781,6 +831,7 @@ export interface FileRouteTypes {
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
     | '/p/$projectId/'
+    | '/api/v1/feeds/'
     | '/p/$projectId/ai-visibility/research'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
@@ -788,6 +839,8 @@ export interface FileRouteTypes {
     | '/p/$projectId/reports/templates'
     | '/p/$projectId/settings/context'
     | '/p/$projectId/settings/integrations'
+    | '/api/v1/feeds/keyword-planner/ideas'
+    | '/api/v1/feeds/keyword-planner/metrics'
     | '/report-map/$grant/$z/$x/$y'
     | '/p/$projectId/ai-visibility/'
     | '/p/$projectId/audit/'
@@ -795,6 +848,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/rank-tracking/'
     | '/p/$projectId/reports/'
     | '/p/$projectId/settings/'
+    | '/api/v1/feeds/keyword-planner/'
     | '/p/$projectId/ai-visibility/prompts/$promptId'
     | '/p/$projectId/audit/issues/$resultId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
@@ -842,6 +896,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
+    | '/p/$projectId/keyword-planner'
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
     | '/p/$projectId/prompt-explorer'
@@ -851,6 +906,7 @@ export interface FileRouteTypes {
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
     | '/p/$projectId'
+    | '/api/v1/feeds'
     | '/p/$projectId/ai-visibility/research'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
@@ -858,6 +914,8 @@ export interface FileRouteTypes {
     | '/p/$projectId/reports/templates'
     | '/p/$projectId/settings/context'
     | '/p/$projectId/settings/integrations'
+    | '/api/v1/feeds/keyword-planner/ideas'
+    | '/api/v1/feeds/keyword-planner/metrics'
     | '/report-map/$grant/$z/$x/$y'
     | '/p/$projectId/ai-visibility'
     | '/p/$projectId/audit'
@@ -865,6 +923,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/reports'
     | '/p/$projectId/settings'
+    | '/api/v1/feeds/keyword-planner'
     | '/p/$projectId/ai-visibility/prompts/$promptId'
     | '/p/$projectId/audit/issues/$resultId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
@@ -918,6 +977,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/brand-lookup'
     | '/_app/p/$projectId/context'
     | '/_app/p/$projectId/domain'
+    | '/_app/p/$projectId/keyword-planner'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/keywords-everywhere'
     | '/_app/p/$projectId/local-seo'
@@ -930,6 +990,7 @@ export interface FileRouteTypes {
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
     | '/_app/p/$projectId/'
+    | '/api/v1/feeds/'
     | '/_app/p/$projectId/ai-visibility/research'
     | '/_app/p/$projectId/local-seo/$trackerId'
     | '/_app/p/$projectId/rank-tracking/$configId'
@@ -937,6 +998,8 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/reports/templates'
     | '/_app/p/$projectId/settings/context'
     | '/_app/p/$projectId/settings/integrations'
+    | '/api/v1/feeds/keyword-planner/ideas'
+    | '/api/v1/feeds/keyword-planner/metrics'
     | '/report-map/$grant/$z/$x/$y'
     | '/_app/p/$projectId/ai-visibility/'
     | '/_app/p/$projectId/audit/'
@@ -944,6 +1007,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/rank-tracking/'
     | '/_app/p/$projectId/reports/'
     | '/_app/p/$projectId/settings/'
+    | '/api/v1/feeds/keyword-planner/'
     | '/_app/p/$projectId/ai-visibility/prompts/$promptId'
     | '/_app/p/$projectId/audit/issues/$resultId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
@@ -978,7 +1042,11 @@ export interface RootRouteChildren {
   STokenIndexRoute: typeof STokenIndexRoute
   ApiGa4OauthCallbackRoute: typeof ApiGa4OauthCallbackRoute
   ApiGscOauthCallbackRoute: typeof ApiGscOauthCallbackRoute
+  ApiV1FeedsIndexRoute: typeof ApiV1FeedsIndexRoute
+  ApiV1FeedsKeywordPlannerIdeasRoute: typeof ApiV1FeedsKeywordPlannerIdeasRoute
+  ApiV1FeedsKeywordPlannerMetricsRoute: typeof ApiV1FeedsKeywordPlannerMetricsRoute
   ReportMapGrantZXYRoute: typeof ReportMapGrantZXYRoute
+  ApiV1FeedsKeywordPlannerIndexRoute: typeof ApiV1FeedsKeywordPlannerIndexRoute
   ApiLocalSeoMapsProjectIdZXYRoute: typeof ApiLocalSeoMapsProjectIdZXYRoute
 }
 
@@ -1327,6 +1395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdDomainRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/keyword-planner': {
+      id: '/_app/p/$projectId/keyword-planner'
+      path: '/keyword-planner'
+      fullPath: '/p/$projectId/keyword-planner'
+      preLoaderRoute: typeof AppPProjectIdKeywordPlannerRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/keywords': {
       id: '/_app/p/$projectId/keywords'
       path: '/keywords'
@@ -1402,6 +1477,13 @@ declare module '@tanstack/react-router' {
       path: '/api/gsc/oauth/callback'
       fullPath: '/api/gsc/oauth/callback'
       preLoaderRoute: typeof ApiGscOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/feeds/': {
+      id: '/api/v1/feeds/'
+      path: '/api/v1/feeds'
+      fullPath: '/api/v1/feeds/'
+      preLoaderRoute: typeof ApiV1FeedsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/p/$projectId/ai-visibility/': {
@@ -1494,6 +1576,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/$projectId/settings/integrations'
       preLoaderRoute: typeof AppPProjectIdSettingsIntegrationsRouteImport
       parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/api/v1/feeds/keyword-planner/': {
+      id: '/api/v1/feeds/keyword-planner/'
+      path: '/api/v1/feeds/keyword-planner'
+      fullPath: '/api/v1/feeds/keyword-planner/'
+      preLoaderRoute: typeof ApiV1FeedsKeywordPlannerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/feeds/keyword-planner/ideas': {
+      id: '/api/v1/feeds/keyword-planner/ideas'
+      path: '/api/v1/feeds/keyword-planner/ideas'
+      fullPath: '/api/v1/feeds/keyword-planner/ideas'
+      preLoaderRoute: typeof ApiV1FeedsKeywordPlannerIdeasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/feeds/keyword-planner/metrics': {
+      id: '/api/v1/feeds/keyword-planner/metrics'
+      path: '/api/v1/feeds/keyword-planner/metrics'
+      fullPath: '/api/v1/feeds/keyword-planner/metrics'
+      preLoaderRoute: typeof ApiV1FeedsKeywordPlannerMetricsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/report-map/$grant/$z/$x/$y': {
       id: '/report-map/$grant/$z/$x/$y'
@@ -1616,6 +1719,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdBrandLookupRoute: typeof AppPProjectIdBrandLookupRoute
   AppPProjectIdContextRoute: typeof AppPProjectIdContextRoute
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
+  AppPProjectIdKeywordPlannerRoute: typeof AppPProjectIdKeywordPlannerRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdKeywordsEverywhereRoute: typeof AppPProjectIdKeywordsEverywhereRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -1639,6 +1743,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdBrandLookupRoute: AppPProjectIdBrandLookupRoute,
   AppPProjectIdContextRoute: AppPProjectIdContextRoute,
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
+  AppPProjectIdKeywordPlannerRoute: AppPProjectIdKeywordPlannerRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdKeywordsEverywhereRoute: AppPProjectIdKeywordsEverywhereRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
@@ -1748,7 +1853,11 @@ const rootRouteChildren: RootRouteChildren = {
   STokenIndexRoute: STokenIndexRoute,
   ApiGa4OauthCallbackRoute: ApiGa4OauthCallbackRoute,
   ApiGscOauthCallbackRoute: ApiGscOauthCallbackRoute,
+  ApiV1FeedsIndexRoute: ApiV1FeedsIndexRoute,
+  ApiV1FeedsKeywordPlannerIdeasRoute: ApiV1FeedsKeywordPlannerIdeasRoute,
+  ApiV1FeedsKeywordPlannerMetricsRoute: ApiV1FeedsKeywordPlannerMetricsRoute,
   ReportMapGrantZXYRoute: ReportMapGrantZXYRoute,
+  ApiV1FeedsKeywordPlannerIndexRoute: ApiV1FeedsKeywordPlannerIndexRoute,
   ApiLocalSeoMapsProjectIdZXYRoute: ApiLocalSeoMapsProjectIdZXYRoute,
 }
 export const routeTree = rootRouteImport
