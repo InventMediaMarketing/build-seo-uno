@@ -57,6 +57,7 @@ export type OrganicRow = {
   position: number | null;
   title: string | null;
   link: string | null;
+  displayedLink: string | null;
   snippet: string | null;
   source: typeof SERPAPI_SOURCE;
   provider: typeof SERPAPI_PROVIDER;
@@ -323,7 +324,8 @@ export async function runSerpApiSearch(
   if (location) url.searchParams.set("location", location);
   url.searchParams.set("api_key", request.apiKey);
 
-  const response = await deps.fetch(url.toString(), { method: "GET" });
+  const fetchFn = deps.fetch;
+  const response = await fetchFn(url.toString(), { method: "GET" });
   const text = await response.text();
   let payload: unknown;
   try {

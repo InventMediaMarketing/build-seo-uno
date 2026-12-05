@@ -50,10 +50,113 @@
   --seo-uno-logo-h: 32px;
 }
 .seo-uno-logo--sidebar {
-  --seo-uno-logo-h: 26px;
+  max-width: 120px;
 }
-.seo-uno-logo--header {
-  --seo-uno-logo-h: 24px;
+.seo-uno-logo--sidebar .seo-uno-wordmark {
+  height: auto;
+  width: auto;
+  max-width: 120px;
+  max-height: 60px;
+  object-fit: contain;
+}
+
+/* Icon-collapsed rail is 3rem; keep the mark scaled to fit with no clipping. */
+.group-data-\[collapsible\=icon\] .seo-uno-logo--sidebar,
+[data-collapsible="icon"] .seo-uno-logo--sidebar {
+  max-width: 100%;
+}
+.group-data-\[collapsible\=icon\] .seo-uno-logo--sidebar .seo-uno-logo-mark,
+[data-collapsible="icon"] .seo-uno-logo--sidebar .seo-uno-logo-mark {
+  height: 32px;
+  width: 32px;
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+/* Mobile top bar: themed wordmark, a bit larger than the old 24px icon. */
+.seo-uno-logo--header .seo-uno-wordmark {
+  height: auto;
+  width: auto;
+  max-height: 36px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.seo-uno-sidebar-brand {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+/* The top bar (and its sidebar toggle) stays visible at every breakpoint.
+   Only the centered wordmark is hidden from the md breakpoint up, so the
+   sidebar logo is the only brand on desktop. */
+.seo-uno-mobile-topbar {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 2.5rem;
+  align-items: center;
+  column-gap: 0;
+}
+.seo-uno-mobile-topbar-brand {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+@media (min-width: 768px) {
+  .seo-uno-mobile-topbar-brand {
+    display: none !important;
+  }
+}
+
+/* Expanded desktop sidebar: restore the v1 inset measured from
+   after-expanded-light.png / Playwright (logo image left = 16px =
+   header 12px + brand 4px; nav menu-button left = 8px). These rules
+   must not apply when the rail is collapsed. */
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="header"] {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+[data-slot="sidebar"][data-state="expanded"] .seo-uno-sidebar-brand {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="group"],
+[data-slot="sidebar"][data-state="expanded"] [data-sidebar="footer"] {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Collapsed icon rail only: center nav and footer icons on the 32px logo.
+   Require both data-state=collapsed and data-collapsible=icon so this
+   cannot zero expanded-state padding. */
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="header"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="content"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="footer"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="group"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="group-content"],
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu"] {
+  align-items: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu-item"] {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+[data-slot="sidebar"][data-state="collapsed"][data-collapsible="icon"]
+  [data-sidebar="menu-button"] {
+  margin-inline: auto;
 }
 
 /* Auth/onboarding used to force a 40x40 square on the old PNG. Keep the
