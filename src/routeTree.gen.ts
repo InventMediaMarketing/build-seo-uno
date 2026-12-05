@@ -61,6 +61,7 @@ import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$proje
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdKeywordsEverywhereRouteImport } from './routes/_app/p/$projectId/keywords-everywhere'
+import { Route as AppPProjectIdLiveSerpRouteImport } from './routes/_app/p/$projectId/live-serp'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
 import { Route as AppPProjectIdMozRouteImport } from './routes/_app/p/$projectId/moz'
 import { Route as AppPProjectIdPagespeedRouteImport } from './routes/_app/p/$projectId/pagespeed'
@@ -355,6 +356,11 @@ const AppPProjectIdKeywordsEverywhereRoute =
     path: '/keywords-everywhere',
     getParentRoute: () => AppPProjectIdRouteRoute,
   } as any)
+const AppPProjectIdLiveSerpRoute = AppPProjectIdLiveSerpRouteImport.update({
+  id: '/live-serp',
+  path: '/live-serp',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdLocalSeoRoute = AppPProjectIdLocalSeoRouteImport.update({
   id: '/local-seo',
   path: '/local-seo',
@@ -563,6 +569,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
+  '/p/$projectId/live-serp': typeof AppPProjectIdLiveSerpRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
@@ -639,6 +646,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
+  '/p/$projectId/live-serp': typeof AppPProjectIdLiveSerpRoute
   '/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
@@ -719,6 +727,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
+  '/_app/p/$projectId/live-serp': typeof AppPProjectIdLiveSerpRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/_app/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/_app/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
@@ -800,6 +809,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/domain'
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
+    | '/p/$projectId/live-serp'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/moz'
     | '/p/$projectId/pagespeed'
@@ -876,6 +886,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/domain'
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
+    | '/p/$projectId/live-serp'
     | '/p/$projectId/moz'
     | '/p/$projectId/pagespeed'
     | '/p/$projectId/prompt-explorer'
@@ -955,6 +966,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/domain'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/keywords-everywhere'
+    | '/_app/p/$projectId/live-serp'
     | '/_app/p/$projectId/local-seo'
     | '/_app/p/$projectId/moz'
     | '/_app/p/$projectId/pagespeed'
@@ -1385,6 +1397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdKeywordsEverywhereRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/live-serp': {
+      id: '/_app/p/$projectId/live-serp'
+      path: '/live-serp'
+      fullPath: '/p/$projectId/live-serp'
+      preLoaderRoute: typeof AppPProjectIdLiveSerpRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/local-seo': {
       id: '/_app/p/$projectId/local-seo'
       path: '/local-seo'
@@ -1677,6 +1696,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdKeywordsEverywhereRoute: typeof AppPProjectIdKeywordsEverywhereRoute
+  AppPProjectIdLiveSerpRoute: typeof AppPProjectIdLiveSerpRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
   AppPProjectIdMozRoute: typeof AppPProjectIdMozRoute
   AppPProjectIdPagespeedRoute: typeof AppPProjectIdPagespeedRoute
@@ -1703,6 +1723,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdKeywordsEverywhereRoute: AppPProjectIdKeywordsEverywhereRoute,
+  AppPProjectIdLiveSerpRoute: AppPProjectIdLiveSerpRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
   AppPProjectIdMozRoute: AppPProjectIdMozRoute,
   AppPProjectIdPagespeedRoute: AppPProjectIdPagespeedRoute,

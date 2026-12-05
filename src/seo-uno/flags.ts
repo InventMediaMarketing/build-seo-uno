@@ -31,6 +31,11 @@ export function isMozEnabled(value: string | undefined | null): boolean {
   return isExplicitOn(value);
 }
 
+/** SerpApi Live SERP check. Default OFF until SERPAPI_API_KEY exists. */
+export function isSerpApiEnabled(value: string | undefined | null): boolean {
+  return isExplicitOn(value);
+}
+
 /** The exact user-facing state for DataForSEO-backed features with no key. */
 export const DATAFORSEO_NOT_CONNECTED_MESSAGE =
   "not connected: no DataForSEO key";

@@ -128,6 +128,8 @@ function AppLayout() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // Palm-tree button: TanStack Devtools. import.meta.env.DEV is false in
+  // production builds, so this UI does not render in the prod bundle.
   const showDevtools =
     import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS !== "false";
 

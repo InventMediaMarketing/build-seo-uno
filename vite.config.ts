@@ -55,7 +55,12 @@ export default defineConfig(
       : env.PORT
         ? Number(env.PORT)
         : 3001;
-    const showDevtools = env.VITE_SHOW_DEVTOOLS !== "false";
+    // The round palm-tree button is TanStack Devtools (bottom-right).
+    // Only load the Vite plugin during `vite dev`. Production / selfhost
+    // builds must not ship it, even if VITE_SHOW_DEVTOOLS is unset
+    // (the previous default treated unset as on).
+    const showDevtools =
+      command === "serve" && env.VITE_SHOW_DEVTOOLS !== "false";
     const allowedHosts = [
       env.ALLOWED_HOST,
       env.BETTER_AUTH_URL ? new URL(env.BETTER_AUTH_URL).hostname : undefined,
