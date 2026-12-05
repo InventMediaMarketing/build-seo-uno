@@ -290,7 +290,10 @@ function SubscribePage() {
 
       <div className="flex flex-col items-center gap-6">
         <div className="o-plan-head">
-          <SeoUnoLogo variant="full" className="o-auth-logo seo-uno-logo--auth" />
+          <SeoUnoLogo
+            variant="full"
+            className="o-auth-logo seo-uno-logo--auth"
+          />
           <h1>
             {isChangingPlan
               ? "Change your plan"

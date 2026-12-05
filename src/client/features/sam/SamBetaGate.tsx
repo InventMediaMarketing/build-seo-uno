@@ -31,8 +31,8 @@ export function SamBetaGate({ onContinue }: { onContinue: () => void }) {
       <p>
         Sam is the Seo Uno MCP and skills wrapped in a chat window. The agent
         you already use, like Claude Code, ChatGPT, Grok Bot, or Hermes, runs
-        that same toolset on a much more capable harness. We recommend using
-        Seo Uno there.
+        that same toolset on a much more capable harness. We recommend using Seo
+        Uno there.
       </p>
       <p>You can still use Sam, but it is early and has rough edges.</p>
     </SamGate>

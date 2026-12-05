@@ -156,7 +156,11 @@ export function Sidebar({
           onClick={() => setOpenMobile(false)}
           className="px-1 pb-2 text-sidebar-foreground"
         >
-          <SeoUnoLogo variant="full" responsive className="seo-uno-logo--sidebar" />
+          <SeoUnoLogo
+            variant="full"
+            responsive
+            className="seo-uno-logo--sidebar"
+          />
         </Link>
         <ProjectSwitcher
           activeProjectId={projectId}
