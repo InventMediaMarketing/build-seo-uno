@@ -37,15 +37,27 @@ export function mozPullButtonLabel(input: {
   rows: number;
   hasCache: boolean;
   refresh: boolean;
+  upTo?: boolean;
 }): string {
   const unit = input.rows === 1 ? "row" : "rows";
+  const cost = input.upTo
+    ? `up to ${input.rows} ${unit}`
+    : `${input.rows} ${unit}`;
   if (input.refresh) {
-    return `Refresh ${input.title} (${input.rows} ${unit})`;
+    return `Refresh ${input.title} (${cost})`;
   }
   if (input.hasCache) {
     return `Show cached ${input.title} (0 rows)`;
   }
-  return `Pull ${input.title} (${input.rows} ${unit})`;
+  return `Pull ${input.title} (${cost})`;
+}
+
+/** Blank, whitespace-only, or Moz's null-character empty anchor. */
+export function formatMozAnchorText(text: string | null): string {
+  if (text === null) return "(empty anchor)";
+  const cleaned = text.replaceAll("\u0000", "").trim();
+  if (cleaned === "") return "(empty anchor)";
+  return cleaned;
 }
 
 /** Paid sections must not auto-pull on page load when there is no cache. */

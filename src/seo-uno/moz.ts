@@ -30,8 +30,17 @@ export const MOZ_METHOD_HISTORIES = "data.site.metrics.histories.fetch";
 export const MOZ_METHOD_BRAND_AUTHORITY =
   "data.site.metrics.brand.authority.fetch";
 export const MOZ_METHOD_KEYWORD_METRICS = "data.keyword.metrics.fetch";
+export const MOZ_METHOD_LINKING_DOMAINS = "data.site.linking-domain.list";
+export const MOZ_METHOD_LINKS = "data.site.link.list";
+export const MOZ_METHOD_GAINED =
+  "data.site.linking-domain.filter.recently-gained";
+export const MOZ_METHOD_LOST = "data.site.linking-domain.filter.recently-lost";
+export const MOZ_METHOD_ANCHORS = "data.site.anchor-text.list";
 export const MOZ_METHOD_QUOTA = "quota.lookup";
 export const MOZ_METHOD_INDEX = "metadata.index.fetch";
+
+/** Official list default. offset.limit must be between 1 and 50. */
+export const MOZ_LIST_LIMIT = 25;
 
 export const MOZ_QUOTA_PATH_DATA = "api.limits.data.rows";
 export const MOZ_QUOTA_PATH_MOZSCAPE = "api.limits.mozscape.rows";
@@ -42,6 +51,11 @@ export const MOZ_ROW_COST = {
   history: MOZ_HISTORY_SERIES.length,
   brandAuthority: 1,
   keywordMetrics: 4,
+  linkingDomains: MOZ_LIST_LIMIT,
+  links: MOZ_LIST_LIMIT,
+  gained: MOZ_LIST_LIMIT,
+  lost: MOZ_LIST_LIMIT,
+  anchors: MOZ_LIST_LIMIT,
   quota: 0,
   index: 0,
 } as const;
@@ -76,7 +90,12 @@ export type MozCacheKind =
   | "distributions"
   | "history"
   | "brand"
-  | "keyword";
+  | "keyword"
+  | "links"
+  | "linking_domains"
+  | "gained"
+  | "lost"
+  | "anchors";
 
 export function mozCacheKey(
   kind: MozCacheKind,

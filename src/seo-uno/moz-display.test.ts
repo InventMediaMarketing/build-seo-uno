@@ -5,6 +5,7 @@ import {
   distributionBucketLabel,
   formatMozSpamScore,
   formatMozUnixSeconds,
+  formatMozAnchorText,
   mozPullButtonLabel,
   mozSourceLine,
   shouldAutoPullMozSection,
@@ -44,6 +45,24 @@ describe("moz pull button cost labels", () => {
         refresh: true,
       }),
     ).toBe("Refresh authority overview (1 row)");
+    expect(
+      mozPullButtonLabel({
+        title: "linking domains",
+        rows: 25,
+        hasCache: false,
+        refresh: false,
+        upTo: true,
+      }),
+    ).toBe("Pull linking domains (up to 25 rows)");
+    expect(
+      mozPullButtonLabel({
+        title: "recently gained/lost",
+        rows: 50,
+        hasCache: true,
+        refresh: true,
+        upTo: true,
+      }),
+    ).toBe("Refresh recently gained/lost (up to 50 rows)");
   });
 });
 
@@ -73,6 +92,22 @@ describe("no auto-pull on load", () => {
     expect(panels).toContain("DistributionsPanel");
     expect(source).not.toContain("enabled: connected");
     expect(source).not.toContain("getMozSiteMetrics");
+  });
+
+  it("the backlinks page peeks and mutates; it does not auto-run paid lists", () => {
+    const route = readFileSync(
+      "src/routes/_app/p/$projectId/backlinks.tsx",
+      "utf8",
+    );
+    const section = readFileSync(
+      "src/seo-uno/moz-backlinks-section.tsx",
+      "utf8",
+    );
+    expect(route).toContain("MozBacklinksSection");
+    expect(section).toContain("getMozBacklinks");
+    expect(section).toContain("pullMozBacklinksSection");
+    expect(section).toContain("useMutation");
+    expect(section).not.toContain("enabled: connected");
   });
 });
 
@@ -105,5 +140,13 @@ describe("honest empty states and source line", () => {
     expect(line).toContain("Provider: Moz");
     expect(line).toContain("2026-12-05 12:32:13 PM ET");
     expect(line).toContain("cached, 0 rows");
+  });
+
+  it("labels blank or null-character anchors as empty", () => {
+    expect(formatMozAnchorText(null)).toBe("(empty anchor)");
+    expect(formatMozAnchorText("")).toBe("(empty anchor)");
+    expect(formatMozAnchorText("   ")).toBe("(empty anchor)");
+    expect(formatMozAnchorText("\u0000")).toBe("(empty anchor)");
+    expect(formatMozAnchorText("thankful vibe")).toBe("thankful vibe");
   });
 });

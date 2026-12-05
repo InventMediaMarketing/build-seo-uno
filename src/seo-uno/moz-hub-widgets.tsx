@@ -142,6 +142,7 @@ export function PullButton({
   pending,
   onPull,
   onRefresh,
+  upTo = false,
 }: {
   title: string;
   rows: number;
@@ -150,6 +151,7 @@ export function PullButton({
   pending: boolean;
   onPull: () => void;
   onRefresh: () => void;
+  upTo?: boolean;
 }) {
   if (hasCache) {
     return (
@@ -161,7 +163,7 @@ export function PullButton({
       >
         {pending
           ? "Refreshing…"
-          : mozPullButtonLabel({ title, rows, hasCache, refresh: true })}
+          : mozPullButtonLabel({ title, rows, hasCache, refresh: true, upTo })}
       </button>
     );
   }
@@ -174,7 +176,7 @@ export function PullButton({
     >
       {pending
         ? "Pulling…"
-        : mozPullButtonLabel({ title, rows, hasCache, refresh: false })}
+        : mozPullButtonLabel({ title, rows, hasCache, refresh: false, upTo })}
     </button>
   );
 }
