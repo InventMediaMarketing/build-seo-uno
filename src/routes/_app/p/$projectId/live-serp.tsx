@@ -7,6 +7,7 @@ import {
   runLiveSerpCheck,
 } from "@/serverFunctions/seoUnoSerpApi";
 import { getVendorUsage } from "@/serverFunctions/seoUnoVendorUsage";
+import { getProjectVerdict } from "@/serverFunctions/seoUnoVerdict";
 import {
   SERPAPI_ENGINES,
   type SerpApiEngine,
@@ -21,6 +22,7 @@ import {
   shouldShowSerpApiEmptyHint,
 } from "@/seo-uno/serpapi-display";
 import { VendorUsagePanel } from "@/seo-uno/vendor-usage-panel";
+import { VerdictLineBanner } from "@/seo-uno/verdict-line-banner";
 
 export const Route = createFileRoute("/_app/p/$projectId/live-serp")({
   head: () => pageHead("Live SERP check"),
@@ -66,6 +68,10 @@ function LiveSerpPage() {
     queryKey: ["seo-uno", "vendor-usage", projectId],
     queryFn: () => getVendorUsage({ data: { projectId } }),
   });
+  const verdict = useQuery({
+    queryKey: ["seo-uno", "verdict", projectId],
+    queryFn: () => getProjectVerdict({ data: { projectId } }),
+  });
   const data = status.data;
   const check = useMutation({
     mutationFn: (input: {
@@ -76,6 +82,7 @@ function LiveSerpPage() {
     onSuccess: () => {
       void status.refetch();
       void usageGauges.refetch();
+      void verdict.refetch();
     },
   });
   const result: SerpApiResult | undefined = check.data;
@@ -100,6 +107,7 @@ function LiveSerpPage() {
           {serpApiHeaderCopy(status.data?.connected === true)}
         </p>
       </div>
+      {verdict.data ? <VerdictLineBanner verdict={verdict.data} /> : null}
       {status.isLoading ? (
         <p className="text-sm">Checking flag…</p>
       ) : status.isError ? (
