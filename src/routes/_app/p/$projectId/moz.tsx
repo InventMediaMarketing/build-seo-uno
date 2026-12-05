@@ -21,12 +21,13 @@ function MozPage() {
       <div>
         <h1 className="text-2xl font-semibold">Moz</h1>
         <p className="text-sm opacity-70">
-          Free-tier Moz adapter (flag off, mocked). Planned pulls, in order:
-          URL/domain metrics (DA, PA, spam score), brand authority, then keyword
-          metrics. Hard cap {data?.monthlyRowCap ?? 45} rows/month, 10 second
-          throttle, monthly cache so the same URL or keyword is never re-pulled
-          in a month. No live Moz calls until Roman sets MOZ_API_TOKEN from a
-          secret card and the flag is turned on.
+          Moz adapter (flag off, mocked). Planned pulls, in order: URL/domain
+          metrics (DA, PA, spam score), brand authority, then keyword metrics.
+          Monthly row cap and minimum interval are config vars
+          (MOZ_MONTHLY_ROW_CAP default 45, MOZ_MIN_INTERVAL_MS default 10000).
+          Monthly cache so the same URL or keyword is never re-pulled in a
+          month. No live Moz calls until Roman sets MOZ_API_TOKEN from a secret
+          card and the flag is turned on.
         </p>
       </div>
       {status.isLoading ? (
@@ -52,7 +53,7 @@ function MozPage() {
             Flag: {data.flaggedOn ? "on" : "off"} · Token present:{" "}
             {data.hasToken ? "yes" : "no"} · Connected:{" "}
             {data.connected ? "yes" : "no"} · Monthly row cap:{" "}
-            {data.monthlyRowCap}
+            {data.monthlyRowCap} · Min interval: {data.minIntervalMs} ms
           </p>
         </section>
       ) : null}

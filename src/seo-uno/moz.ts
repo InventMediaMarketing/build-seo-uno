@@ -1,15 +1,17 @@
 /**
- * seo.uno Moz free-tier adapter (mocked until MOZ_API_TOKEN exists).
+ * seo.uno Moz adapter (mocked until MOZ_API_TOKEN exists).
  *
  * JSON-RPC POST https://api.moz.com/jsonrpc with the `x-moz-token` header.
- * Feature flag SEO_UNO_MOZ_ENABLED stays OFF. This module never sets a
- * secret. No paid plan. No live Moz calls from tests or from the default
- * not-connected path.
+ * Feature flag SEO_UNO_MOZ_ENABLED stays OFF until the token is set.
+ * This module never sets a secret. No live Moz calls from tests or from
+ * the default not-connected path.
  *
- * Hard cap: MOZ_MONTHLY_ROW_CAP, default 45 (free tier is 50 rows/month).
- * Throttle: 1 request per 10 seconds.
- * Monthly cache: never re-pull the same URL or keyword within a calendar
- * month (UTC). Endpoints, in order:
+ * Config vars, read at runtime (bad or missing values fall back):
+ *   MOZ_MONTHLY_ROW_CAP, default "45"
+ *   MOZ_MIN_INTERVAL_MS, default "10000"
+ * Raise the cap if the Moz plan allows it. Monthly cache stays: never
+ * re-pull the same URL or keyword within a calendar month (UTC).
+ * Endpoints, in order:
  *   1. data.site.metrics.fetch (DA, PA, spam score) — 1 row
  *   2. data.site.metrics.brand.authority.fetch — 1 row
  *   3. data.keyword.metrics.fetch (include_intent: false) — 4 rows
@@ -21,7 +23,7 @@ export const MOZ_PROVIDER = "Moz";
 export const MOZ_SOURCE = "Moz API JSON-RPC https://api.moz.com/jsonrpc";
 export const MOZ_ENDPOINT = "https://api.moz.com/jsonrpc";
 export const MOZ_MONTHLY_ROW_CAP_DEFAULT = 45;
-export const MOZ_THROTTLE_MS = 10_000;
+export const MOZ_MIN_INTERVAL_MS_DEFAULT = 10_000;
 
 export const MOZ_METHOD_SITE_METRICS = "data.site.metrics.fetch";
 export const MOZ_METHOD_BRAND_AUTHORITY =
@@ -74,9 +76,20 @@ export function mozCacheKey(
 }
 
 export function parseMonthlyRowCap(value: string | undefined | null): number {
-  if (!value?.trim()) return MOZ_MONTHLY_ROW_CAP_DEFAULT;
+  return parseNonNegativeInt(value, MOZ_MONTHLY_ROW_CAP_DEFAULT);
+}
+
+export function parseMinIntervalMs(value: string | undefined | null): number {
+  return parseNonNegativeInt(value, MOZ_MIN_INTERVAL_MS_DEFAULT);
+}
+
+function parseNonNegativeInt(
+  value: string | undefined | null,
+  fallback: number,
+): number {
+  if (!value?.trim()) return fallback;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return MOZ_MONTHLY_ROW_CAP_DEFAULT;
+  if (!Number.isFinite(n) || n < 0) return fallback;
   return Math.floor(n);
 }
 
@@ -162,6 +175,7 @@ export type MozRunnerDeps = {
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
   cap?: number;
+  minIntervalMs?: number;
 };
 
 /**
@@ -199,8 +213,9 @@ export async function mozJsonRpc(
   }
   const last = deps.throttle.lastRequestAtMs;
   const nowMs = pulledAtDate.getTime();
-  if (last !== null && nowMs - last < MOZ_THROTTLE_MS) {
-    const wait = MOZ_THROTTLE_MS - (nowMs - last);
+  const minIntervalMs = deps.minIntervalMs ?? MOZ_MIN_INTERVAL_MS_DEFAULT;
+  if (last !== null && minIntervalMs > 0 && nowMs - last < minIntervalMs) {
+    const wait = minIntervalMs - (nowMs - last);
     await (deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(wait);
   }
   const body = {

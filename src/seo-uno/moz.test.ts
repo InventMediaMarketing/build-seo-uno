@@ -7,11 +7,12 @@ import {
   MOZ_MONTHLY_ROW_CAP_DEFAULT,
   MOZ_NOT_CONNECTED_FLAG_OFF,
   MOZ_ROW_COST,
-  MOZ_THROTTLE_MS,
+  MOZ_MIN_INTERVAL_MS_DEFAULT,
   getMozConnectionStatus,
   memoryMozStore,
   mozCacheKey,
   mozJsonRpc,
+  parseMinIntervalMs,
   parseMonthlyRowCap,
   parseSiteMetrics,
 } from "./moz";
@@ -35,10 +36,20 @@ describe("Moz connection and cap", () => {
     });
   });
 
-  it("defaults the monthly cap to 45", () => {
+  it("defaults the monthly cap to 45 and falls back on a bad value", () => {
     expect(parseMonthlyRowCap(undefined)).toBe(MOZ_MONTHLY_ROW_CAP_DEFAULT);
+    expect(parseMonthlyRowCap("")).toBe(45);
     expect(parseMonthlyRowCap("45")).toBe(45);
     expect(parseMonthlyRowCap("nope")).toBe(45);
+    expect(parseMonthlyRowCap("-1")).toBe(45);
+  });
+
+  it("defaults the min interval to 10000 ms and falls back on a bad value", () => {
+    expect(parseMinIntervalMs(undefined)).toBe(MOZ_MIN_INTERVAL_MS_DEFAULT);
+    expect(parseMinIntervalMs("")).toBe(10_000);
+    expect(parseMinIntervalMs("10000")).toBe(10_000);
+    expect(parseMinIntervalMs("nope")).toBe(10_000);
+    expect(parseMinIntervalMs("-5")).toBe(10_000);
   });
 });
 
@@ -156,6 +167,6 @@ describe("mozJsonRpc cache, cap and throttle", () => {
       },
       deps,
     );
-    expect(sleep).toHaveBeenCalledWith(MOZ_THROTTLE_MS - 2000);
+    expect(sleep).toHaveBeenCalledWith(MOZ_MIN_INTERVAL_MS_DEFAULT - 2000);
   });
 });
