@@ -94,7 +94,7 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
       ) : null}
       {clientAuthMode === "everyapp" ? (
         <p>
-          OpenSEO runs behind an Every App gateway, which signs people in.
+          Seo Uno runs behind an Every App gateway, which signs people in.
           Install it with <code>pnpm everyapp install</code> so it gets the
           gateway&apos;s identity keys, and open it through the gateway.
         </p>

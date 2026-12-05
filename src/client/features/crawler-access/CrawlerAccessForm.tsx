@@ -151,7 +151,7 @@ export function CrawlerAccessForm({
               label="Signature"
               secret
               placeholder="sig1=:...:"
-              hint="Shopify also shows a Signature-Agent value. You don't need to paste it: OpenSEO sends it with every request."
+              hint="Shopify also shows a Signature-Agent value. You don't need to paste it: Seo Uno sends it with every request."
             />
           )}
         </form.AppField>

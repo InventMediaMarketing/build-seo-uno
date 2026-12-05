@@ -70,7 +70,7 @@ const RESERVED_DEFAULT_MESSAGE =
   'A project named "Default" with no domain already exists. Pick a different name or add a domain.';
 
 // Owners and admins open every project in their organization. A member opens
-// only the projects picked for them, which live beside OpenSEO's own member
+// only the projects picked for them, which live beside Seo Uno's own member
 // rows (hosted and password modes). Behind an Every App gateway there are no
 // member rows to pick from, so its members keep every project.
 export async function isLimitedToPickedProjects(role: string) {

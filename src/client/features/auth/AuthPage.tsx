@@ -10,6 +10,7 @@ import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { PRIVACY_URL, TERMS_URL } from "@/shared/terms";
 import { signUpStatusQueryOptions } from "./signUpStatus";
 import type { useSocialAuth } from "./useSocialAuth";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 
 // Public OpenAI client ID for Sign in with ChatGPT, inlined at build time (see
 // vite.config envPrefix). The button renders only when it is set and the
@@ -196,11 +197,7 @@ export function AuthPageCard({
   return (
     <div className="o-auth-card">
       <div className="o-auth-head">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="o-auth-logo"
-        />
+        <SeoUnoLogo variant="full" className="o-auth-logo seo-uno-logo--auth" />
         <h1 className="o-auth-title">{title}</h1>
         {helperText ? <p className="o-auth-helper">{helperText}</p> : null}
       </div>

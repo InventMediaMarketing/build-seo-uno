@@ -51,7 +51,7 @@ const startHandler = createStartHandler(defaultStreamHandler);
 // The Content-Security-Policy goes on HTML documents that carry no policy of
 // their own, so a route that sets its own stricter CSP keeps it (two CSP
 // headers intersect, so adding a second could only confuse things). What is
-// enforced is ENFORCED_CSP. OpenSEO Cloud also sends the full policy
+// enforced is ENFORCED_CSP. Seo Uno Cloud also sends the full policy
 // report-only (csp.ts); the nonce it names reaches the document's inline
 // scripts through the router (router.tsx).
 async function appFetch(request: Request): Promise<Response> {
@@ -159,7 +159,7 @@ function fetch(
   );
 }
 
-// AUTH_MODE=everyapp: OpenSEO is private behind an Every App gateway, which
+// AUTH_MODE=everyapp: Seo Uno is private behind an Every App gateway, which
 // signs the person's identity onto every request it forwards. Fail closed on
 // anything else before routing, then resolve users per request as the other
 // modes do. Gateway calls made while serving the request forward its

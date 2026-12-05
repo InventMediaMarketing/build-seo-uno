@@ -36,6 +36,7 @@ import { Btn, Seg } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
 import { pageHead } from "@/client/lib/pageHead";
 import { isMonthlyPlan } from "@/shared/billing";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 
 // How long the post-checkout "finalizing" screen polls Autumn before giving
 // up and letting the user through anyway, and how often it polls.
@@ -289,19 +290,15 @@ function SubscribePage() {
 
       <div className="flex flex-col items-center gap-6">
         <div className="o-plan-head">
-          <img
-            src="/transparent-logo.png"
-            alt="OpenSEO"
-            className="o-auth-logo"
-          />
+          <SeoUnoLogo variant="full" className="o-auth-logo seo-uno-logo--auth" />
           <h1>
             {isChangingPlan
               ? "Change your plan"
               : isUpgradeFlow
                 ? "Upgrade your plan"
                 : firstName
-                  ? `Welcome to OpenSEO, ${firstName}!`
-                  : "Welcome to OpenSEO!"}
+                  ? `Welcome to Seo Uno, ${firstName}!`
+                  : "Welcome to Seo Uno!"}
           </h1>
           <p>
             SEO on your terms. All your SEO tools in one place at a fair price.

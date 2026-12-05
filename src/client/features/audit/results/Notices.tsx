@@ -110,7 +110,7 @@ export function Notices({
           target="_blank"
           rel="noreferrer"
         >
-          OpenSEO-Audit crawler
+          Seo Uno crawler (OpenSEO-Audit)
         </a>
         .
       </Notice>,

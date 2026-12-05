@@ -2,7 +2,7 @@
  * Web Bot Auth signing for the site audit crawler.
  *
  * Site owners behind Cloudflare (and other gatekeepers) can verify that a
- * request really came from OpenSEO instead of trusting the spoofable
+ * request really came from Seo Uno instead of trusting the spoofable
  * User-Agent. Every crawler request carries an RFC 9421 signature made with our
  * Ed25519 key, and the public half is served from the key directory on the app
  * origin. Unset WEB_BOT_AUTH_JWK (self-hosting) sends unsigned requests.

@@ -42,7 +42,27 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        title: "OpenSEO",
+        title: "Seo Uno",
+      },
+      {
+        property: "og:title",
+        content: "Seo Uno",
+      },
+      {
+        property: "og:site_name",
+        content: "Seo Uno",
+      },
+      {
+        property: "og:image",
+        content: "/og-image.png",
+      },
+      {
+        name: "application-name",
+        content: "Seo Uno",
+      },
+      {
+        name: "apple-mobile-web-app-title",
+        content: "Seo Uno",
       },
       {
         charSet: "utf-8",

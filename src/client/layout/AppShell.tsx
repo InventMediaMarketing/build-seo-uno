@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -147,8 +148,8 @@ function MobileTopBar() {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
       <SidebarTrigger aria-label="Toggle sidebar" />
-      <Link to="/" className="ml-1 font-semibold text-foreground">
-        OpenSEO
+      <Link to="/" className="ml-1 text-foreground">
+        <SeoUnoLogo variant="icon" className="seo-uno-logo--header" />
       </Link>
     </div>
   );

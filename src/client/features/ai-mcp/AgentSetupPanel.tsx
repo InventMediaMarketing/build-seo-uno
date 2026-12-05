@@ -6,7 +6,7 @@ import type { BtnVariant } from "@/client/components/optic/Button";
 export const AGENT_SETUP_DOCS_URL = "https://openseo.so/docs/agent-setup";
 
 export const AGENT_SETUP_DESCRIPTION =
-  "Paste this prompt into your agent to automatically configure OpenSEO for you.";
+  "Paste this prompt into your agent to automatically configure Seo Uno for you.";
 
 export function AgentSetupPanel({
   prompt,
@@ -31,7 +31,7 @@ export function AgentSetupPanel({
             <PackageIcon aria-hidden />
           </span>
           <div>
-            <p className="o-ob-plugin-name">OpenSEO plugin</p>
+            <p className="o-ob-plugin-name">Seo Uno plugin</p>
             <p className="o-ob-plugin-meta">MCP connection + SEO skills</p>
           </div>
         </div>
