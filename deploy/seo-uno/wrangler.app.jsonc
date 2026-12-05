@@ -31,7 +31,7 @@
     "DATABASE_PROVIDER": "d1",
     // seo.uno fork: default-on daily DataForSEO spend cap (USD, UTC day).
     // "off" / "0" / "unlimited" disables it. Not a secret.
-    "DATAFORSEO_DAILY_CAP_USD": "5",
+    "DATAFORSEO_DAILY_CAP_USD": "2",
     // TEAM_DOMAIN and POLICY_AUD are written by deploy/seo-uno/provision.sh
     // after the Access app exists. They are plain vars, not secrets.
     "TEAM_DOMAIN": "https://divine-heart-1ba9.cloudflareaccess.com",
