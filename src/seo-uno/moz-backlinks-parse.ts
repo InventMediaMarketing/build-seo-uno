@@ -4,6 +4,10 @@
  * inbound/outbound counts on source site_metrics are dropped.
  */
 
+import {
+  isCachedMappedList,
+  readMozCachedView,
+} from "@/seo-uno/moz-cached-view";
 import { toMozNumber, type MozSiteSuggestion } from "@/seo-uno/moz-parse";
 import { MOZ_LIST_LIMIT } from "@/seo-uno/moz";
 
@@ -156,6 +160,8 @@ function parseLinkingDomainRow(raw: unknown): MozLinkingDomainRow {
 }
 
 export function parseLinkingDomains(payload: unknown): MozLinkingDomainList {
+  const cached = readMozCachedView(payload, "linking_domains");
+  if (isCachedMappedList<MozLinkingDomainList>(cached)) return cached;
   const body = resultBody(payload);
   const raw = body.linking_domains;
   const rows = Array.isArray(raw) ? raw.map(parseLinkingDomainRow) : [];
@@ -191,6 +197,8 @@ function parseLinkRow(raw: unknown): MozLinkRow {
 }
 
 export function parseLinks(payload: unknown): MozLinkList {
+  const cached = readMozCachedView(payload, "links");
+  if (isCachedMappedList<MozLinkList>(cached)) return cached;
   const body = resultBody(payload);
   const raw = body.links;
   const rows = Array.isArray(raw) ? raw.map(parseLinkRow) : [];
@@ -211,6 +219,8 @@ function parseGainedRow(raw: unknown): MozGainedDomainRow {
 }
 
 export function parseGainedDomains(payload: unknown): MozGainedList {
+  const cached = readMozCachedView(payload, "gained");
+  if (isCachedMappedList<MozGainedList>(cached)) return cached;
   const body = resultBody(payload);
   const raw = body.gained_linking_domains;
   const rows = Array.isArray(raw) ? raw.map(parseGainedRow) : [];
@@ -231,6 +241,8 @@ function parseLostRow(raw: unknown): MozLostDomainRow {
 }
 
 export function parseLostDomains(payload: unknown): MozLostList {
+  const cached = readMozCachedView(payload, "lost");
+  if (isCachedMappedList<MozLostList>(cached)) return cached;
   const body = resultBody(payload);
   const raw = body.lost_linking_domains;
   const rows = Array.isArray(raw) ? raw.map(parseLostRow) : [];
@@ -238,6 +250,8 @@ export function parseLostDomains(payload: unknown): MozLostList {
 }
 
 export function parseAnchors(payload: unknown): MozAnchorList {
+  const cached = readMozCachedView(payload, "anchors");
+  if (isCachedMappedList<MozAnchorList>(cached)) return cached;
   const body = resultBody(payload);
   const raw = body.anchor_texts;
   const rows = Array.isArray(raw)

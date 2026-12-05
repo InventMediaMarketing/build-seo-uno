@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 import {
-  type MozCacheStore,
   getMozConnectionStatus,
   parseMinIntervalMs,
   parseMonthlyRowCap,
@@ -25,7 +24,8 @@ import {
   parseLostDomains,
 } from "@/seo-uno/moz-backlinks-parse";
 import { peekMozSection } from "@/seo-uno/moz-fetch";
-import { type MozKvBinding, createKvMozStore } from "@/seo-uno/moz-kv";
+import { loadVendorQuota } from "@/seo-uno/moz-quota-load";
+import { MOZ_STORE_MISSING, mozStore } from "@/seo-uno/moz-store";
 
 const backlinksSectionSchema = z.enum([
   "links",
@@ -33,17 +33,6 @@ const backlinksSectionSchema = z.enum([
   "anchors",
   "gained_lost",
 ]);
-
-function isKvBinding(value: unknown): value is MozKvBinding {
-  if (typeof value !== "object" || value === null) return false;
-  if (!("get" in value) || !("put" in value)) return false;
-  return typeof value.get === "function" && typeof value.put === "function";
-}
-
-async function mozStore(): Promise<MozCacheStore | null> {
-  const workers = await getWorkersEnv();
-  return isKvBinding(workers?.KV) ? createKvMozStore(workers.KV) : null;
-}
 
 const throttle = { lastRequestAtMs: null as number | null };
 
@@ -86,9 +75,7 @@ function publicConn(conn: Awaited<ReturnType<typeof connectionAndUsage>>) {
 
 function runner(conn: Awaited<ReturnType<typeof connectionAndUsage>>) {
   if (!conn.store) {
-    throw new Error(
-      "Moz KV store is not available in this environment. No live call was made.",
-    );
+    throw new Error(MOZ_STORE_MISSING);
   }
   return {
     fetch: boundGlobalFetch,
@@ -116,6 +103,13 @@ export const getMozBacklinks = createServerFn({ method: "POST" })
     const base = {
       ...publicConn(conn),
       query,
+      dataQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["dataQuota"],
+      mozscapeQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["mozscapeQuota"],
+      quotaError: null as string | null,
       cached: {
         links: null as CachedSlice<{
           links: ReturnType<typeof parseLinks>;
@@ -134,6 +128,12 @@ export const getMozBacklinks = createServerFn({ method: "POST" })
         }> | null,
       },
     };
+    if (conn.connected && conn.store) {
+      const quota = await loadVendorQuota({ ...conn, store: conn.store });
+      base.dataQuota = quota.dataQuota;
+      base.mozscapeQuota = quota.mozscapeQuota;
+      base.quotaError = quota.quotaError;
+    }
     if (!conn.connected || !conn.store || !query) return base;
     const now = new Date();
     const links = await peekMozSection(conn.store, "links", query, now);
@@ -218,8 +218,7 @@ export const pullMozBacklinksSection = createServerFn({ method: "POST" })
         ok: false as const,
         ...pub,
         query: domain,
-        reason:
-          "Moz KV store is not available in this environment. No live call was made.",
+        reason: MOZ_STORE_MISSING,
       };
     }
     const deps = runner(conn);

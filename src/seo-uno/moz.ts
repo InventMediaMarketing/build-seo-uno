@@ -36,8 +36,23 @@ export const MOZ_METHOD_GAINED =
   "data.site.linking-domain.filter.recently-gained";
 export const MOZ_METHOD_LOST = "data.site.linking-domain.filter.recently-lost";
 export const MOZ_METHOD_ANCHORS = "data.site.anchor-text.list";
+export const MOZ_METHOD_TOP_PAGES = "data.site.top-page.list";
+export const MOZ_METHOD_RANKING_COUNT = "data.site.ranking-keyword.count";
+export const MOZ_METHOD_RANKING_LIST = "data.site.ranking-keyword.list";
+export const MOZ_METHOD_COMPETITORS = "data.site.competitor.fetch";
+export const MOZ_METHOD_INTERSECT = "data.site.link.intersect.fetch";
+export const MOZ_METHOD_ASYNC_LOOKUP = "async.call.lookup";
 export const MOZ_METHOD_QUOTA = "quota.lookup";
 export const MOZ_METHOD_INDEX = "metadata.index.fetch";
+
+export const MOZ_LOCALE = "en-US";
+/** Official competitor pre-authorization; actual charge is 2× returned. */
+export const MOZ_COMPETITOR_RESERVE = 50;
+/** Spec default for link-gap v1; N × this is the reserved cost. */
+export const MOZ_INTERSECT_LIMIT = 10;
+export const MOZ_COMPETITOR_DISPLAY_CAP = 10;
+export const MOZ_ASYNC_POLL_MS = 5_000;
+export const MOZ_ASYNC_TIMEOUT_MS = 120_000;
 
 /** Official list default. offset.limit must be between 1 and 50. */
 export const MOZ_LIST_LIMIT = 25;
@@ -56,12 +71,20 @@ export const MOZ_ROW_COST = {
   gained: MOZ_LIST_LIMIT,
   lost: MOZ_LIST_LIMIT,
   anchors: MOZ_LIST_LIMIT,
+  topPages: MOZ_LIST_LIMIT,
+  rankingCount: 1,
+  rankingList: MOZ_LIST_LIMIT,
+  competitors: MOZ_COMPETITOR_RESERVE,
+  intersect: MOZ_INTERSECT_LIMIT * 3,
   quota: 0,
   index: 0,
+  asyncLookup: 0,
 } as const;
 
 export const MOZ_NOT_CONNECTED_FLAG_OFF =
   "flagged off: SEO_UNO_MOZ_ENABLED is not on, and MOZ_API_TOKEN is unset. No Moz calls are made. Roman will set the token from a secret card later.";
+
+export type MozCacheSource = "app" | "box-pulled";
 
 export type MozCacheEntry = {
   key: string;
@@ -69,6 +92,7 @@ export type MozCacheEntry = {
   pulledAt: string;
   rowsCharged: number;
   payload: unknown;
+  source?: MozCacheSource;
 };
 
 export type MozCacheStore = {
@@ -95,7 +119,13 @@ export type MozCacheKind =
   | "linking_domains"
   | "gained"
   | "lost"
-  | "anchors";
+  | "anchors"
+  | "top_pages"
+  | "ranking_count"
+  | "ranking_list"
+  | "competitors"
+  | "competitors_job"
+  | "intersect";
 
 export function mozCacheKey(
   kind: MozCacheKind,

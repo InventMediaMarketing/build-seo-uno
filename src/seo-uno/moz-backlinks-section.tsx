@@ -1,3 +1,7 @@
+import {
+  mozLedgerAndQuotaLine,
+  vendorQuotaFromPage,
+} from "@/seo-uno/moz-display";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -162,7 +166,7 @@ export function MozBacklinksSection({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="mx-auto mb-6 flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <header className="flex flex-col gap-1">
         <h2 className="text-lg font-medium">Moz backlinks</h2>
         <p className="text-sm opacity-70">
@@ -178,7 +182,12 @@ export function MozBacklinksSection({ projectId }: { projectId: string }) {
           </p>
         )}
         <p className="text-sm opacity-70">
-          In-app Moz row ledger: {rowsUsed} used / {cap} ({rowsLeft} left).
+          {mozLedgerAndQuotaLine({
+            rowsUsed,
+            monthlyRowCap: cap,
+            rowsLeft,
+            ...vendorQuotaFromPage(data),
+          })}
         </p>
         {data && !connected ? (
           <p className="text-sm opacity-70">{data.reason}</p>

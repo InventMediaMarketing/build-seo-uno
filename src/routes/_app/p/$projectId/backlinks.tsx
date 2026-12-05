@@ -31,24 +31,22 @@ function BacklinksRoute() {
   const scope = rawScope ?? defaultScopeForInput(target);
 
   return (
-    <>
-      <MozBacklinksSection projectId={projectId} />
-      <BacklinksPage
-        projectId={projectId}
-        navigate={navigate}
-        searchState={{
-          target,
-          scope,
-          // Referring domains can't be filtered to a subfolder.
-          tab: scope === "subfolder" && tab === "domains" ? "backlinks" : tab,
-          page,
-          pageSize: size,
-          sort,
-          order,
-          view,
-          includeSpam,
-        }}
-      />
-    </>
+    <BacklinksPage
+      projectId={projectId}
+      navigate={navigate}
+      after={<MozBacklinksSection projectId={projectId} />}
+      searchState={{
+        target,
+        scope,
+        // Referring domains can't be filtered to a subfolder.
+        tab: scope === "subfolder" && tab === "domains" ? "backlinks" : tab,
+        page,
+        pageSize: size,
+        sort,
+        order,
+        view,
+        includeSpam,
+      }}
+    />
   );
 }

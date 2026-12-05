@@ -1,3 +1,4 @@
+import { isCachedRecord, readMozCachedView } from "@/seo-uno/moz-cached-view";
 /**
  * Map only fields Moz actually returns for hub methods.
  * Null stays null. Spam −1 is preserved (the UI labels it, never as 0).
@@ -183,6 +184,8 @@ export function parseSiteQuerySuggestion(payload: unknown): MozSiteSuggestion {
 }
 
 export function parseSiteMetrics(payload: unknown): MozSiteMetrics {
+  const cached = readMozCachedView(payload, "site");
+  if (isCachedRecord<MozSiteMetrics>(cached)) return cached;
   const body = resultBody(payload);
   const metrics = isRecord(body.site_metrics) ? body.site_metrics : body;
   return {
@@ -240,6 +243,9 @@ function parseSeriesValues(value: unknown): Array<number | null> {
 }
 
 export function parseDistributions(payload: unknown): MozDistributions {
+  const cached = readMozCachedView(payload, "distributions");
+  if (isCachedRecord<MozDistributions>(cached) && Array.isArray(cached.series))
+    return cached;
   const body = resultBody(payload);
   const raw = isRecord(body.site_metrics_distributions)
     ? body.site_metrics_distributions
@@ -266,6 +272,9 @@ export function parseDistributions(payload: unknown): MozDistributions {
 }
 
 export function parseHistories(payload: unknown): MozHistories {
+  const cached = readMozCachedView(payload, "history");
+  if (isCachedRecord<MozHistories>(cached) && Array.isArray(cached.series))
+    return cached;
   const body = resultBody(payload);
   const raw = isRecord(body.site_metrics_histories)
     ? body.site_metrics_histories
@@ -318,6 +327,8 @@ export function historyRowsCharged(payload: unknown): number {
 }
 
 export function parseBrandAuthority(payload: unknown): MozBrandAuthority {
+  const cached = readMozCachedView(payload, "brand");
+  if (isCachedRecord<MozBrandAuthority>(cached)) return cached;
   const body = resultBody(payload);
   const metrics = isRecord(body.site_metrics) ? body.site_metrics : body;
   return {

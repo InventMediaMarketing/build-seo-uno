@@ -533,6 +533,13 @@
       "when": 1795840230237,
       "tag": "0075_member_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1764968400000,
+      "tag": "0076_moz_cache_ledger",
+      "breakpoints": true
     }
   ]
 }

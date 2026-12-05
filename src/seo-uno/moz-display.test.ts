@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   MOZ_NOT_ENOUGH_DATA,
+  mozLedgerAndQuotaLine,
   distributionBucketLabel,
   formatMozSpamScore,
   formatMozUnixSeconds,
@@ -63,6 +64,33 @@ describe("moz pull button cost labels", () => {
         upTo: true,
       }),
     ).toBe("Refresh recently gained/lost (up to 50 rows)");
+    expect(
+      mozPullButtonLabel({
+        title: "ranking keywords",
+        rows: 26,
+        hasCache: false,
+        refresh: false,
+        upTo: true,
+      }),
+    ).toBe("Pull ranking keywords (up to 26 rows)");
+    expect(
+      mozPullButtonLabel({
+        title: "competitors",
+        rows: 50,
+        hasCache: false,
+        refresh: false,
+        upTo: true,
+      }),
+    ).toBe("Pull competitors (up to 50 rows)");
+    expect(
+      mozPullButtonLabel({
+        title: "link gap",
+        rows: 30,
+        hasCache: false,
+        refresh: false,
+        upTo: true,
+      }),
+    ).toBe("Pull link gap (up to 30 rows)");
   });
 });
 
@@ -109,6 +137,22 @@ describe("no auto-pull on load", () => {
     expect(section).toContain("useMutation");
     expect(section).not.toContain("enabled: connected");
   });
+
+  it("the domain overview page peeks and mutates; it does not auto-run paid lists", () => {
+    const route = readFileSync(
+      "src/routes/_app/p/$projectId/domain.tsx",
+      "utf8",
+    );
+    const section = readFileSync(
+      "src/seo-uno/moz-overview-section.tsx",
+      "utf8",
+    );
+    expect(route).toContain("MozDomainOverviewSection");
+    expect(section).toContain("getMozDomainOverview");
+    expect(section).toContain("pullMozOverviewSection");
+    expect(section).toContain("useMutation");
+    expect(section).not.toContain("enabled: connected");
+  });
 });
 
 describe("honest empty states and source line", () => {
@@ -149,4 +193,48 @@ describe("honest empty states and source line", () => {
     expect(formatMozAnchorText("\u0000")).toBe("(empty anchor)");
     expect(formatMozAnchorText("thankful vibe")).toBe("thankful vibe");
   });
+});
+
+it("shows Moz quota used/left next to the in-app ledger", () => {
+  expect(
+    mozLedgerAndQuotaLine({
+      rowsUsed: 93,
+      monthlyRowCap: 2500,
+      rowsLeft: 2407,
+      quotaUsed: 124,
+      quotaAllotted: 3000,
+      quotaRemaining: 2876,
+    }),
+  ).toBe(
+    "In-app Moz row ledger: 93 used / 2500 (2407 left). Moz quota: 124 used / 3000 (2876 left).",
+  );
+  expect(
+    mozLedgerAndQuotaLine({
+      rowsUsed: 0,
+      monthlyRowCap: 2500,
+      rowsLeft: 2500,
+    }),
+  ).toContain("Moz quota: not pulled yet.");
+});
+
+it("renders Moz backlinks below the Backlinks search section at full page width", () => {
+  const route = readFileSync(
+    "src/routes/_app/p/$projectId/backlinks.tsx",
+    "utf8",
+  );
+  const section = readFileSync("src/seo-uno/moz-backlinks-section.tsx", "utf8");
+  const layout = readFileSync(
+    "src/client/features/backlinks/optic/BacklinksLayout.tsx",
+    "utf8",
+  );
+  expect(route).toContain(
+    "after={<MozBacklinksSection projectId={projectId} />}",
+  );
+  expect(route.indexOf("<BacklinksPage")).toBeGreaterThan(-1);
+  expect(route.indexOf("<BacklinksPage")).toBeLessThan(
+    route.indexOf("after={<MozBacklinksSection"),
+  );
+  expect(section).not.toContain("max-w-6xl");
+  expect(section).not.toContain("mx-auto");
+  expect(layout).toContain("{after}");
 });

@@ -129,3 +129,44 @@ export function distributionBucketLabel(
         : MOZ_POPULARITY_BUCKET_LABELS;
   return labels[index] ?? `Bucket ${index + 1}`;
 }
+
+/** In-app ledger plus the latest quota.lookup used/left, when we have it. */
+export function mozLedgerAndQuotaLine(input: {
+  rowsUsed: number;
+  monthlyRowCap: number;
+  rowsLeft: number;
+  quotaUsed?: number | null;
+  quotaAllotted?: number | null;
+  quotaRemaining?: number | null;
+}): string {
+  const ledger = `In-app Moz row ledger: ${input.rowsUsed} used / ${input.monthlyRowCap} (${input.rowsLeft} left).`;
+  if (
+    typeof input.quotaUsed === "number" &&
+    typeof input.quotaAllotted === "number" &&
+    typeof input.quotaRemaining === "number"
+  ) {
+    return `${ledger} Moz quota: ${input.quotaUsed} used / ${input.quotaAllotted} (${input.quotaRemaining} left).`;
+  }
+  return `${ledger} Moz quota: not pulled yet.`;
+}
+
+export function vendorQuotaFromPage(
+  data:
+    | {
+        dataQuota?: {
+          quota?: {
+            used?: number | null;
+            allotted?: number | null;
+            remaining?: number | null;
+          };
+        } | null;
+      }
+    | undefined,
+) {
+  const quota = data?.dataQuota?.quota;
+  return {
+    quotaUsed: quota?.used,
+    quotaAllotted: quota?.allotted,
+    quotaRemaining: quota?.remaining,
+  };
+}
