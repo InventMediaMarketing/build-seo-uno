@@ -130,9 +130,8 @@ function parseLab(payload: unknown): PsiLabMetrics {
   const lighthouse = isRecord(payload.lighthouseResult)
     ? payload.lighthouseResult
     : undefined;
-  const audits = isRecord(lighthouse?.audits)
-    ? (lighthouse.audits as Record<string, unknown>)
-    : undefined;
+  const auditsRaw = lighthouse?.audits;
+  const audits = isRecord(auditsRaw) ? auditsRaw : undefined;
   const categories = isRecord(lighthouse?.categories)
     ? lighthouse.categories
     : undefined;
