@@ -1,13 +1,17 @@
 /**
  * seo.uno PageSpeed Insights + CrUX adapter.
  *
- * Keyless GET to the PageSpeed Insights v5 API. The response includes lab
- * Lighthouse metrics and, when Google has them, field CrUX Core Web Vitals
- * for the URL (`loadingExperience`) and the origin (`originLoadingExperience`).
+ * GET to the PageSpeed Insights v5 API. Lab Lighthouse metrics come from
+ * `lighthouseResult`; field CrUX Core Web Vitals, when Google has them,
+ * come from the same response (`loadingExperience` and
+ * `originLoadingExperience`). There is no separate CrUX endpoint; the
+ * same optional `PSI_API_KEY` is used for both lab and field data.
  *
- * Never invents a metric: missing audits or field records are null.
- * If Google rejects the call for a missing key or quota, the result is
- * blocked with the exact status and message — we do not add a key.
+ * When a key is present it is sent as `key=`. When it is absent the call
+ * stays keyless. Never invents a metric: missing audits or field records
+ * are null. If Google rejects the call for a missing key or quota, the
+ * result is blocked with the exact status and message. Request URLs that
+ * contain the key are redacted in errors and must never be logged in full.
  */
 
 export const PSI_PROVIDER = "PageSpeed Insights";
@@ -236,10 +240,34 @@ export function parsePsiPayload(
   };
 }
 
+export function redactPsiRequestUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.searchParams.has("key")) {
+      parsed.searchParams.set("key", "REDACTED");
+    }
+    return parsed.toString();
+  } catch {
+    return raw.replace(/([?&]key=)[^&]*/gi, "$1REDACTED");
+  }
+}
+
+export function redactPsiText(text: string): string {
+  return text
+    .replace(/https?:\/\/[^\s"'<>]*[?&]key=[^&\s"'<>]*/gi, (match) =>
+      redactPsiRequestUrl(match),
+    )
+    .replace(/([?&]key=)[^&\s"'<>]*/gi, "$1REDACTED");
+}
+
 export async function fetchPagespeed(
   rawUrl: string,
   strategy: PsiStrategy,
-  options: { fetch?: FetchLike; now?: () => Date } = {},
+  options: {
+    fetch?: FetchLike;
+    now?: () => Date;
+    apiKey?: string | null;
+  } = {},
 ): Promise<PsiResult> {
   const url = normalizePsiUrl(rawUrl);
   const pulledAt = (options.now ?? (() => new Date()))().toISOString();
@@ -265,6 +293,10 @@ export async function fetchPagespeed(
   endpoint.searchParams.set("url", url);
   endpoint.searchParams.set("strategy", strategy);
   endpoint.searchParams.set("category", "performance");
+  const apiKey = options.apiKey?.trim();
+  if (apiKey) {
+    endpoint.searchParams.set("key", apiKey);
+  }
 
   const fetchFn = options.fetch ?? fetch;
   let response: Response;
@@ -274,15 +306,11 @@ export async function fetchPagespeed(
       headers: { Accept: "application/json" },
     });
   } catch (error) {
-    return blocked(
-      url,
-      strategy,
-      null,
+    const rawMessage =
       error instanceof Error
         ? error.message
-        : "Network error calling PageSpeed Insights",
-      pulledAt,
-    );
+        : "Network error calling PageSpeed Insights";
+    return blocked(url, strategy, null, redactPsiText(rawMessage), pulledAt);
   }
 
   const bodyText = await response.text();
@@ -305,7 +333,13 @@ export async function fetchPagespeed(
     if (isQuotaOrKeyError(response.status, `${reason} ${bodyText}`)) {
       reason = `BLOCKED (key/quota): ${reason}`;
     }
-    return blocked(url, strategy, response.status, reason, pulledAt);
+    return blocked(
+      url,
+      strategy,
+      response.status,
+      redactPsiText(reason),
+      pulledAt,
+    );
   }
 
   let payload: unknown;

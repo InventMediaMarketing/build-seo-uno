@@ -7,6 +7,7 @@ import {
   type PsiResult,
 } from "@/seo-uno/pagespeed";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 
 const runSchema = z.object({
@@ -23,9 +24,10 @@ function defaultUrlFromDomain(
 }
 
 /**
- * Run a keyless PageSpeed Insights (+ CrUX) pull for one URL and strategy.
+ * Run a PageSpeed Insights (+ CrUX) pull for one URL and strategy.
+ * Uses Worker secret PSI_API_KEY when set, otherwise keyless.
  * Sequential on the client when both mobile and desktop are requested so
- * we do not flood the API. Never invents metrics.
+ * we do not flood the API. Never invents metrics. The key is never returned.
  */
 export const runPagespeed = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -43,6 +45,7 @@ export const runPagespeed = createServerFn({ method: "POST" })
       if (!url) {
         return { error: "Enter a public http(s) URL to test." };
       }
-      return fetchPagespeed(url, strategy);
+      const apiKey = await getOptionalEnvValue("PSI_API_KEY");
+      return fetchPagespeed(url, strategy, { apiKey });
     },
   );
