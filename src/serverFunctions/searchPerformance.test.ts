@@ -8,14 +8,19 @@ import {
   getSearchPerformanceTable,
 } from "./searchPerformance";
 
-const { getPerformance } = vi.hoisted(() => ({
+const { getPerformance, isExpectedGrantFailure } = vi.hoisted(() => ({
   getPerformance:
-    vi.fn<(input: GscPerformanceInput) => Promise<{ rows: unknown[] }>>(),
+    vi.fn<
+      (
+        input: GscPerformanceInput,
+      ) => Promise<{ rows: unknown[]; siteUrl?: string }>
+    >(),
+  isExpectedGrantFailure: vi.fn(() => false),
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: { getPerformance },
   GscNotConnectedError: class extends Error {},
-  isExpectedGrantFailure: () => false,
+  isExpectedGrantFailure,
 }));
 vi.mock("@/serverFunctions/middleware", () => ({ requireProjectContext: [] }));
 vi.mock("@tanstack/react-start", () => ({
@@ -57,7 +62,12 @@ const filters = [
 ];
 
 describe("Search Performance combined filters", () => {
-  beforeEach(() => getPerformance.mockResolvedValue({ rows: [] }));
+  beforeEach(() =>
+    getPerformance.mockResolvedValue({
+      rows: [],
+      siteUrl: "https://thankfulvibe.com/",
+    }),
+  );
 
   it("applies the same filters to both totals periods and striking distance, keeping country options available", async () => {
     await getSearchPerformanceReport({ data });
@@ -192,6 +202,7 @@ describe("Search Performance combined filters", () => {
           position: 6,
         },
       ],
+      siteUrl: "https://thankfulvibe.com/",
     });
     const result = await getSearchPerformanceTable({
       data: { ...data, dimension: "query", page: 1, pageSize: 25 },
@@ -201,7 +212,10 @@ describe("Search Performance combined filters", () => {
       hasNextPage: false,
       totalCount: 1,
     });
-    getPerformance.mockResolvedValue({ rows: [] });
+    getPerformance.mockResolvedValue({
+      rows: [],
+      siteUrl: "https://thankfulvibe.com/",
+    });
     const empty = await getSearchPerformanceTable({
       data: { ...data, dimension: "query", page: 1, pageSize: 25 },
     });
@@ -210,5 +224,18 @@ describe("Search Performance combined filters", () => {
       hasNextPage: false,
       totalCount: 0,
     });
+  });
+
+  it("labels a connected report with source, provider, pulledAt and the GSC property", async () => {
+    const result = await getSearchPerformanceReport({ data });
+    expect(result).toMatchObject({
+      connected: true,
+      provider: "Google Search Console",
+      source: "Google Search Console Search Analytics API",
+      siteUrl: "https://thankfulvibe.com/",
+    });
+    if (result.connected) {
+      expect(result.pulledAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    }
   });
 });

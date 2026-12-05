@@ -315,17 +315,26 @@ export function SearchPerformancePage({
                 filtered={filtered}
                 onClearFilters={clearFilters}
                 onWiden={
-                  search.range === "last_3_months"
+                  search.range === "last_16_months"
                     ? undefined
                     : () =>
                         onSearchChange({
-                          range: "last_3_months",
+                          range: "last_16_months",
                           page: undefined,
                         })
                 }
               />
             ) : (
               <>
+                <p className="sp-provenance" data-testid="gsc-provenance">
+                  Property: {connected.siteUrl ?? propertyLabel(property ?? "")}{" "}
+                  · Source: {connected.source} · Provider: {connected.provider}{" "}
+                  · Pulled at:{" "}
+                  {new Date(connected.pulledAt).toLocaleString("en-US", {
+                    timeZone: "America/New_York",
+                  })}{" "}
+                  ET
+                </p>
                 <section
                   className="o-panel o-thick o-cast sp-summary"
                   aria-label="Performance"

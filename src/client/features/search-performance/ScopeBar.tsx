@@ -28,6 +28,7 @@ export const RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
   last_7_days: "7 days",
   last_28_days: "28 days",
   last_3_months: "3 months",
+  last_16_months: "16 months",
 };
 
 const FILTER_KEYS = [
