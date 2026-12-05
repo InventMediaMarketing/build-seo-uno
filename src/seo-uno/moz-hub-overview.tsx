@@ -50,7 +50,7 @@ export function QuotaPanel(props: {
         {mozSourceLine({
           method: `${MOZ_METHOD_QUOTA} / ${MOZ_METHOD_INDEX}`,
           pulledAt: props.dataQuota?.pulledAt ?? props.index?.pulledAt ?? null,
-          fromCache: false,
+          fromCache: Boolean(props.dataQuota ?? props.index),
           rowsCharged: 0,
         })}
       </p>

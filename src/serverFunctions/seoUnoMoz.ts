@@ -4,8 +4,6 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 import {
-  MOZ_QUOTA_PATH_DATA,
-  MOZ_QUOTA_PATH_MOZSCAPE,
   getMozConnectionStatus,
   parseMinIntervalMs,
   parseMonthlyRowCap,
@@ -15,12 +13,10 @@ import {
   fetchMozBrandAuthority,
   fetchMozDistributions,
   fetchMozHistories,
-  fetchMozIndex,
-  fetchMozQuota,
   fetchMozSiteMetrics,
   peekMozSection,
 } from "@/seo-uno/moz-fetch";
-import { isQuotaStore } from "@/seo-uno/moz-d1";
+import { loadVendorQuota } from "@/seo-uno/moz-quota-load";
 import { MOZ_STORE_MISSING, mozStore } from "@/seo-uno/moz-store";
 import {
   parseBrandAuthority,
@@ -96,9 +92,17 @@ export const getMozHub = createServerFn({ method: "POST" })
     const base = {
       ...publicConn(conn),
       query,
-      dataQuota: null as Awaited<ReturnType<typeof fetchMozQuota>> | null,
-      mozscapeQuota: null as Awaited<ReturnType<typeof fetchMozQuota>> | null,
-      index: null as Awaited<ReturnType<typeof fetchMozIndex>> | null,
+      dataQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["dataQuota"],
+      mozscapeQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["mozscapeQuota"],
+      index: null as {
+        pulledAt: string;
+        rowsCharged: number;
+        index: { indexId: string | null };
+      } | null,
       quotaError: null as string | null,
       cached: {
         site: null as {
@@ -130,34 +134,14 @@ export const getMozHub = createServerFn({ method: "POST" })
     if (!conn.connected || !conn.store) {
       return base;
     }
-    const deps = runner(conn);
-    try {
-      const [dataQuota, mozscapeQuota, index] = await Promise.all([
-        fetchMozQuota(MOZ_QUOTA_PATH_DATA, conn.token, deps),
-        fetchMozQuota(MOZ_QUOTA_PATH_MOZSCAPE, conn.token, deps),
-        fetchMozIndex(conn.token, deps),
-      ]);
-      base.dataQuota = dataQuota;
-      base.mozscapeQuota = mozscapeQuota;
-      base.index = index;
-      if (isQuotaStore(conn.store)) {
-        await conn.store.setQuota({
-          path: MOZ_QUOTA_PATH_DATA,
-          pulledAt: dataQuota.pulledAt,
-          quota: dataQuota.quota,
-        });
-        await conn.store.setQuota({
-          path: MOZ_QUOTA_PATH_MOZSCAPE,
-          pulledAt: mozscapeQuota.pulledAt,
-          quota: mozscapeQuota.quota,
-        });
-      }
-    } catch (error) {
-      base.quotaError =
-        error instanceof Error
-          ? error.message
-          : "Moz quota or index lookup failed";
-    }
+    const storedQuota = await loadVendorQuota({
+      store: conn.store,
+      monthlyRowCap: conn.monthlyRowCap,
+      minIntervalMs: conn.minIntervalMs,
+    });
+    base.dataQuota = storedQuota.dataQuota;
+    base.mozscapeQuota = storedQuota.mozscapeQuota;
+    base.quotaError = storedQuota.quotaError;
     if (!query) return base;
     const now = new Date();
     const site = await peekMozSection(conn.store, "site", query, now);

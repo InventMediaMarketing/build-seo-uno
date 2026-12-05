@@ -3,7 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { pageHead } from "@/client/lib/pageHead";
 import { getMozHub, pullMozHubSection } from "@/serverFunctions/seoUnoMoz";
+import { getVendorUsage } from "@/serverFunctions/seoUnoVendorUsage";
 import { AuthorityOverviewPanel, QuotaPanel } from "@/seo-uno/moz-hub-overview";
+import { VendorUsagePanel } from "@/seo-uno/vendor-usage-panel";
 import {
   BrandPanel,
   DistributionsPanel,
@@ -34,6 +36,10 @@ function MozPage() {
   const hub = useQuery({
     queryKey: ["seo-uno", "moz", "hub", projectId],
     queryFn: () => getMozHub({ data: { projectId } }),
+  });
+  const usage = useQuery({
+    queryKey: ["seo-uno", "vendor-usage", projectId],
+    queryFn: () => getVendorUsage({ data: { projectId } }),
   });
   const [site, setSite] = useState<SectionView<{
     metrics: MozSiteMetrics;
@@ -142,6 +148,7 @@ function MozPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
       <HubIntro />
+      {usage.data ? <VendorUsagePanel usage={usage.data} /> : null}
       <QuotaPanel
         dataQuota={hub.data.dataQuota}
         mozscapeQuota={hub.data.mozscapeQuota}

@@ -6,6 +6,7 @@ import {
   getSerpApiStatus,
   runLiveSerpCheck,
 } from "@/serverFunctions/seoUnoSerpApi";
+import { getVendorUsage } from "@/serverFunctions/seoUnoVendorUsage";
 import {
   SERPAPI_ENGINES,
   type SerpApiEngine,
@@ -17,9 +18,9 @@ import {
   serpApiEmptyHintCopy,
   serpApiFormHint,
   serpApiHeaderCopy,
-  serpApiUsageView,
   shouldShowSerpApiEmptyHint,
 } from "@/seo-uno/serpapi-display";
+import { VendorUsagePanel } from "@/seo-uno/vendor-usage-panel";
 
 export const Route = createFileRoute("/_app/p/$projectId/live-serp")({
   head: () => pageHead("Live SERP check"),
@@ -61,6 +62,10 @@ function LiveSerpPage() {
     queryKey: ["seo-uno", "serpapi", projectId],
     queryFn: () => getSerpApiStatus({ data: { projectId } }),
   });
+  const usageGauges = useQuery({
+    queryKey: ["seo-uno", "vendor-usage", projectId],
+    queryFn: () => getVendorUsage({ data: { projectId } }),
+  });
   const data = status.data;
   const check = useMutation({
     mutationFn: (input: {
@@ -70,25 +75,10 @@ function LiveSerpPage() {
     }) => runLiveSerpCheck({ data: { projectId, ...input } }),
     onSuccess: () => {
       void status.refetch();
+      void usageGauges.refetch();
     },
   });
   const result: SerpApiResult | undefined = check.data;
-  const usage = serpApiUsageView(
-    data
-      ? {
-          searchesUsed: data.searchesUsed,
-          searchesLeft: data.searchesLeft,
-          monthlyCap: data.monthlyCap,
-        }
-      : undefined,
-    result
-      ? {
-          searchesUsed: result.searchesUsed,
-          searchesLeft: result.searchesLeft,
-          monthlyCap: result.monthlyCap,
-        }
-      : undefined,
-  );
 
   function onCheck(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,15 +125,10 @@ function LiveSerpPage() {
             <div className="o-notice" role="status">
               <span>{result?.reason ?? data.reason}</span>
             </div>
-            <p className="text-sm opacity-70" data-testid="serpapi-usage">
-              Flag: {data.flaggedOn ? "on" : "off"} · Key present:{" "}
-              {data.hasKey ? "yes" : "no"} · Connected:{" "}
-              {data.connected ? "yes" : "no"} · Monthly cap:{" "}
-              {usage?.monthlyCap ?? data.monthlyCap} · Used:{" "}
-              {usage?.searchesUsed ?? data.searchesUsed} · Searches left:{" "}
-              {usage?.searchesLeft ?? data.searchesLeft}
-            </p>
           </section>
+          {usageGauges.data ? (
+            <VendorUsagePanel usage={usageGauges.data} />
+          ) : null}
           <section className="o-panel o-thick flex flex-col gap-3 p-4">
             <form className="flex flex-col gap-3" onSubmit={onCheck}>
               <h2 className="text-base font-medium">Check a query</h2>

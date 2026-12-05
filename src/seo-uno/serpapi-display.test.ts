@@ -86,13 +86,16 @@ describe("live-serp page wiring", () => {
     );
     expect(source).toContain("onSuccess");
     expect(source).toContain("status.refetch()");
-    expect(source).toContain("serpApiUsageView");
+    expect(source).toContain("usageGauges.refetch()");
+    expect(source).toContain("VendorUsagePanel");
+    expect(source).toContain("getVendorUsage");
     expect(source).toContain("shouldShowSerpApiEmptyHint");
     expect(source).toContain("serpApiHeaderCopy");
     expect(source).toContain("serpApiFormHint");
     expect(source).toContain("serpApiEmptyHintCopy");
     expect(source).toContain("formatOrganicRow");
-    expect(source).toContain('data-testid="serpapi-usage"');
+    expect(source).not.toContain("Flag:");
+    expect(source).not.toContain("Key present");
   });
 });
 

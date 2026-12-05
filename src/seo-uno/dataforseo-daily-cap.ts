@@ -228,3 +228,46 @@ export async function recordLiveDataforseoSpend(
   entry.requests += 1;
   await store.put(key, JSON.stringify(entry));
 }
+
+export type DataforseoDailySpendView = {
+  date: string;
+  capUsd: number | null;
+  spentUsd: number | null;
+  requests: number | null;
+  storeAvailable: boolean;
+};
+
+/** Read today's stored spend. Never calls DataForSEO. */
+export async function readDataforseoDailySpend(
+  deps: DataforseoDailyCapDeps = {},
+): Promise<DataforseoDailySpendView> {
+  const { capUsd, store, now } = await resolveDeps(deps);
+  const date = utcDateKey(now);
+  if (!store) {
+    return {
+      date,
+      capUsd,
+      spentUsd: null,
+      requests: null,
+      storeAvailable: false,
+    };
+  }
+  const raw = await store.get(capKvKey(date));
+  if (!raw) {
+    return {
+      date,
+      capUsd,
+      spentUsd: 0,
+      requests: 0,
+      storeAvailable: true,
+    };
+  }
+  const entry = parseEntry(raw, date);
+  return {
+    date,
+    capUsd,
+    spentUsd: entry.spentUsd,
+    requests: entry.requests,
+    storeAvailable: true,
+  };
+}
