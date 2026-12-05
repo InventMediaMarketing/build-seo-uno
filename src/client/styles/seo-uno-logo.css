@@ -1,0 +1,70 @@
+/* Seo Uno wordmark + square icon. Theme names (`openseo` / `openseo-dark`)
+   are the existing internal data-theme values and are left unchanged. */
+.seo-uno-logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.seo-uno-logo img {
+  display: none;
+  height: var(--seo-uno-logo-h, 28px);
+  width: auto;
+}
+
+/* Light UI: dark-text wordmark. Dark UI: light-text wordmark. */
+.seo-uno-logo--full .seo-uno-logo-on-light,
+.seo-uno-logo--responsive .seo-uno-logo-on-light {
+  display: block;
+}
+[data-theme="openseo-dark"] .seo-uno-logo--full .seo-uno-logo-on-light,
+[data-theme="openseo-dark"] .seo-uno-logo--responsive .seo-uno-logo-on-light {
+  display: none;
+}
+[data-theme="openseo-dark"] .seo-uno-logo--full .seo-uno-logo-on-dark,
+[data-theme="openseo-dark"] .seo-uno-logo--responsive .seo-uno-logo-on-dark {
+  display: block;
+}
+
+.seo-uno-logo--icon .seo-uno-logo-mark {
+  display: block;
+  height: var(--seo-uno-logo-h, 28px);
+  width: var(--seo-uno-logo-h, 28px);
+}
+
+/* Icon-collapsed sidebar: hide the wordmark, show the square mark. */
+.group-data-\[collapsible\=icon\] .seo-uno-logo--responsive .seo-uno-wordmark,
+[data-collapsible="icon"] .seo-uno-logo--responsive .seo-uno-wordmark {
+  display: none !important;
+}
+.group-data-\[collapsible\=icon\] .seo-uno-logo--responsive .seo-uno-logo-mark,
+[data-collapsible="icon"] .seo-uno-logo--responsive .seo-uno-logo-mark {
+  display: block;
+  height: var(--seo-uno-logo-h, 28px);
+  width: var(--seo-uno-logo-h, 28px);
+}
+
+.seo-uno-logo--auth {
+  --seo-uno-logo-h: 40px;
+}
+.seo-uno-logo--onboarding {
+  --seo-uno-logo-h: 32px;
+}
+.seo-uno-logo--sidebar {
+  --seo-uno-logo-h: 26px;
+}
+.seo-uno-logo--header {
+  --seo-uno-logo-h: 24px;
+}
+
+/* Auth/onboarding used to force a 40x40 square on the old PNG. Keep the
+   wordmark at its natural aspect ratio. */
+.o-auth-logo.seo-uno-logo {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  margin: 0 auto 12px;
+}
+.o-ob-brand .seo-uno-logo img {
+  width: auto;
+  height: var(--seo-uno-logo-h, 32px);
+}

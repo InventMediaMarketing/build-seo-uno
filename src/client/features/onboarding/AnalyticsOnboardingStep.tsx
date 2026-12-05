@@ -62,7 +62,7 @@ export function AnalyticsOnboardingStep({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="o-ob-title">Help make OpenSEO better</h1>
+        <h1 className="o-ob-title">Help make Seo Uno better</h1>
         <p className="o-ob-lede">
           You can change these anytime in Settings. See our{" "}
           <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
@@ -75,7 +75,7 @@ export function AnalyticsOnboardingStep({
         <div>
           <p className="o-ob-setting-label">Usage analytics</p>
           <p className="o-ob-setting-desc">
-            Share usage analytics and session replays to help improve OpenSEO.
+            Share usage analytics and session replays to help improve Seo Uno.
           </p>
         </div>
         <Switch

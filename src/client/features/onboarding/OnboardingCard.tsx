@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 import { Panel } from "@/client/components/optic";
 import {
   Tooltip,
@@ -22,8 +23,7 @@ export function OnboardingCard({
   return (
     <div className="w-full max-w-xl py-8">
       <div className="o-ob-brand">
-        <img src="/transparent-logo.png" alt="" />
-        OpenSEO
+        <SeoUnoLogo variant="full" className="seo-uno-logo--onboarding" />
       </div>
       <Panel as="main" className="o-ob-card">
         <nav className="o-ob-steps" aria-label="Onboarding steps">

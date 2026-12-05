@@ -1,7 +1,7 @@
 /**
  * seo.uno fork: a default-on daily DataForSEO spend cap for self-host.
  *
- * Upstream OpenSEO meters DataForSEO only in hosted mode (Autumn credits).
+ * Upstream Seo Uno meters DataForSEO only in hosted mode (Autumn credits).
  * In cloudflare_access / self-host, meterDataforseoCalls runs the provider
  * call with no cap, so a $50 deposit could be spent in one session. This
  * module refuses a live call once spend for the current UTC day reaches

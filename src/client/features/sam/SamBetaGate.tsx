@@ -3,7 +3,7 @@ import { SparkleIcon } from "@phosphor-icons/react";
 import { SamGate } from "./SamScreens";
 
 /**
- * Shown on the chat route until the user opts into Sam. Sam is the OpenSEO
+ * Shown on the chat route until the user opts into Sam. Sam is the Seo Uno
  * MCP plus skills wrapped in an in-app chat; the agents people already use
  * run that same toolset with a more mature harness, so the primary action
  * points there and Sam is the explicit fallback.
@@ -29,10 +29,10 @@ export function SamBetaGate({ onContinue }: { onContinue: () => void }) {
       }
     >
       <p>
-        Sam is the OpenSEO MCP and skills wrapped in a chat window. The agent
+        Sam is the Seo Uno MCP and skills wrapped in a chat window. The agent
         you already use, like Claude Code, ChatGPT, Grok Bot, or Hermes, runs
-        that same toolset on a much more capable harness. We recommend using
-        OpenSEO there.
+        that same toolset on a much more capable harness. We recommend using Seo
+        Uno there.
       </p>
       <p>You can still use Sam, but it is early and has rough edges.</p>
     </SamGate>

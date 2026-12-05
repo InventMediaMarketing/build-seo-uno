@@ -47,7 +47,7 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
   return (
     <AuthPageCard title="You&rsquo;re invited">
       <p className="o-auth-text">
-        You&rsquo;ve been invited to join an organization on OpenSEO. Sign in
+        You&rsquo;ve been invited to join an organization on Seo Uno. Sign in
         with the email address that received the invitation, or create an
         account with it, to accept.
       </p>
@@ -215,7 +215,7 @@ function InvitationCard({
     <AuthPageCard title="Join organization">
       <p className="o-auth-text">
         <b data-ph-mask>{invitationQuery.data.inviterEmail}</b> invited you to
-        join <b>{invitationQuery.data.organizationName}</b> on OpenSEO.
+        join <b>{invitationQuery.data.organizationName}</b> on Seo Uno.
       </p>
       {actionError ? <Note tone="bad">{actionError}</Note> : null}
       <div className="flex flex-col gap-2">

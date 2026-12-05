@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 import { Spinner } from "@/client/components/optic";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 
 const WIDTHS = {
   sm: "max-w-xs",
@@ -22,7 +23,7 @@ export function StatusScreen({
   footer,
   size = "md",
 }: {
-  /** Show the OpenSEO logo, for screens outside the app shell. */
+  /** Show the Seo Uno logo, for screens outside the app shell. */
   logo?: boolean;
   title?: ReactNode;
   description?: ReactNode;
@@ -46,11 +47,7 @@ export function StatusScreen({
         )}
       >
         {logo ? (
-          <img
-            src="/transparent-logo.png"
-            alt="OpenSEO"
-            className="size-10 rounded-lg"
-          />
+          <SeoUnoLogo variant="icon" className="seo-uno-logo--header" />
         ) : null}
         {title ? (
           <h1 className="text-center text-xl font-semibold">{title}</h1>

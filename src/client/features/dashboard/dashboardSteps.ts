@@ -41,13 +41,13 @@ export const setupSteps: {
   {
     id: "mcp",
     label: "Connect your AI agent",
-    detail: "Use OpenSEO inside Claude or your favorite agent.",
+    detail: "Use Seo Uno inside Claude or your favorite agent.",
     icon: TerminalWindowIcon,
     skipLabel: "Skip for now",
   },
   {
     id: "skills",
-    label: "Try OpenSEO skills",
+    label: "Try Seo Uno skills",
     detail: "Give your agent repeatable SEO workflows.",
     icon: SparkleIcon,
     skipLabel: "Dismiss",

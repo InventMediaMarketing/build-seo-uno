@@ -10,7 +10,7 @@ import type { AuditIssueRow } from "@/client/features/audit/results/types";
 
 /*
  * Prompts that hand audit issues to an AI coding agent. Plain text that needs
- * no knowledge of OpenSEO: the site, the issue, what it means, how to fix it,
+ * no knowledge of Seo Uno: the site, the issue, what it means, how to fix it,
  * where it is, and what to do.
  */
 
@@ -61,7 +61,7 @@ function pageLines(rows: PromptRow[], total: number, audit: PromptAudit) {
 }
 
 const fullList = (audit: PromptAudit) =>
-  `If you have the OpenSEO MCP connected, get_audit_issues with projectId "${audit.projectId}" and auditId "${audit.auditId}" returns every affected page (it calls notices "info").`;
+  `If you have the Seo Uno MCP connected, get_audit_issues with projectId "${audit.projectId}" and auditId "${audit.auditId}" returns every affected page (it calls notices "info").`;
 
 /** One issue type, for an agent to fix at its source. */
 export function issuePrompt(

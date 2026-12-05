@@ -10,8 +10,8 @@ import { createEveryAppTransferCode } from "@/serverFunctions/everyAppTransfer";
 import { version } from "../../../../package.json";
 
 /**
- * The Import from self-hosted OpenSEO row in Settings → Every App, for owners
- * and admins: the transfer code a self-hosted OpenSEO pastes into its Move to
+ * The Import from self-hosted Seo Uno row in Settings → Every App, for owners
+ * and admins: the transfer code a self-hosted Seo Uno pastes into its Move to
  * Every App dialog.
  */
 export function ImportFromSelfHosted() {
@@ -25,8 +25,8 @@ export function ImportFromSelfHosted() {
   }
   return (
     <Row
-      label="Import from self-hosted OpenSEO"
-      description="Bring over the projects, history and chats from an OpenSEO you host yourself."
+      label="Import from self-hosted Seo Uno"
+      description="Bring over the projects, history and chats from a Seo Uno you host yourself."
     >
       <Btn size="sm" onClick={() => setOpen(true)}>
         Import
@@ -45,12 +45,12 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   const moveRunning = createCode.data === null;
   return (
     <GlassDialog
-      title="Import from self-hosted OpenSEO"
+      title="Import from self-hosted Seo Uno"
       description="Copies its projects and their history here."
       onClose={onClose}
     >
       <ol className="o-ws-steps">
-        <Step title={`Update your self-hosted OpenSEO to v${version}`} />
+        <Step title={`Update your self-hosted Seo Uno to v${version}`} />
         <Step title="Create a transfer code" done={Boolean(code)}>
           {code ? (
             <>
@@ -87,7 +87,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             <Note tone="bad">{getStandardErrorMessage(createCode.error)}</Note>
           ) : null}
         </Step>
-        <Step title="Paste it in your self-hosted OpenSEO">
+        <Step title="Paste it in your self-hosted Seo Uno">
           <p>Settings → Move to Every App → I have a Gateway</p>
         </Step>
       </ol>

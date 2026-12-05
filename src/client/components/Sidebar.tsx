@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { SeoUnoLogo } from "@/client/components/SeoUnoLogo";
 import {
   ArrowsLeftRightIcon,
   CheckIcon,
@@ -153,9 +154,13 @@ export function Sidebar({
         <Link
           to="/"
           onClick={() => setOpenMobile(false)}
-          className="px-1 pb-2 text-base font-semibold text-sidebar-foreground"
+          className="px-1 pb-2 text-sidebar-foreground"
         >
-          OpenSEO
+          <SeoUnoLogo
+            variant="full"
+            responsive
+            className="seo-uno-logo--sidebar"
+          />
         </Link>
         <ProjectSwitcher
           activeProjectId={projectId}
@@ -214,7 +219,7 @@ export function Sidebar({
 
 // Behind an Every App gateway, which owns sign-in, organizations, teams and
 // billing: the sidebar's first row links back to the gateway, and the footer
-// holds help and OpenSEO settings.
+// holds help and Seo Uno settings.
 const everyApp = isEveryAppClientAuthMode();
 
 /**

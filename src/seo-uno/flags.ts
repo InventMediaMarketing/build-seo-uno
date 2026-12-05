@@ -1,8 +1,8 @@
 // seo.uno fork flags (Invent Media). New module: upstream files only import
 // from here, so upstream merges stay small.
 //
-// Telemetry flag, default OFF. The OpenSEO self-host heartbeat (anonymous
-// usage counts to OpenSEO's PostHog) is sent only when SEO_UNO_TELEMETRY_ENABLED
+// Telemetry flag, default OFF. The Seo Uno self-host heartbeat (anonymous
+// usage counts to Seo Uno's PostHog) is sent only when SEO_UNO_TELEMETRY_ENABLED
 // is an explicit on value ("1", "true", "yes", "on"). Unset = no phone-home.
 // The upstream opt-outs (OPENSEO_TELEMETRY_DISABLED, DO_NOT_TRACK) still win.
 

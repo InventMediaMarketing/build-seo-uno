@@ -82,7 +82,7 @@ function LegacyDockerBanner() {
   }
   return (
     <AppBanner variant="info" icon={<InfoIcon className="size-4 shrink-0" />}>
-      A new OpenSEO Docker setup starts in seconds and supports accounts. This
+      A new Seo Uno Docker setup starts in seconds and supports accounts. This
       image keeps getting updates, and moving keeps your data.{" "}
       <a
         href={DOCKER_MOVE_URL}

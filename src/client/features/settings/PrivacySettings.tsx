@@ -29,7 +29,7 @@ export function PrivacySettings() {
       <Row
         label="Usage analytics"
         htmlFor={analyticsId}
-        description="Share usage analytics and session replays to help improve OpenSEO."
+        description="Share usage analytics and session replays to help improve Seo Uno."
       >
         <Switch
           id={analyticsId}

@@ -53,7 +53,7 @@ export interface StoredObjectListOptions {
 }
 
 /**
- * The subset of the R2 bucket API that OpenSEO uses. An R2Bucket satisfies it,
+ * The subset of the R2 bucket API that Seo Uno uses. An R2Bucket satisfies it,
  * and so does the KV-backed stand-in below.
  */
 export interface ObjectStore {

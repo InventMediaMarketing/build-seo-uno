@@ -134,7 +134,7 @@ function ConsentRequest({
         setError("Authorization response did not include a redirect URL.");
       }
     } catch {
-      setError("We couldn't reach OpenSEO. Please try again.");
+      setError("We couldn't reach Seo Uno. Please try again.");
     }
     setPendingAction(null);
   }
@@ -142,7 +142,7 @@ function ConsentRequest({
   return (
     <Panel as="div" className="o-auth-consent">
       <AuthPageCard
-        title={`Allow ${request.clientName ?? "this app"} to access your OpenSEO account?`}
+        title={`Allow ${request.clientName ?? "this app"} to access your Seo Uno account?`}
       >
         <div className="flex items-center gap-3">
           <div className="o-auth-avatar">

@@ -1,21 +1,21 @@
 ---
 name: setup-openseo
-description: Set up OpenSEO in the current AI agent. Use when a user pastes the OpenSEO installation prompt or asks to connect its plugin, MCP, and skills.
+description: Set up Seo Uno in the current AI agent. Use when a user pastes the Seo Uno installation prompt or asks to connect its plugin, MCP, and skills.
 metadata:
   internal: true
 ---
 
-Set up OpenSEO in this agent. Do what you can; guide me through anything that needs my input.
+Set up Seo Uno in this agent. Do what you can; guide me through anything that needs my input.
 
 ## 1. Check this agent
 
 - Identify this agent and its version. Ask only if you cannot tell.
-- Check for an existing OpenSEO connection. Preserve other integrations and avoid duplicates.
-- Check for OpenSEO skills separately. A connection without skills is incomplete.
+- Check for an existing Seo Uno connection. Preserve other integrations and avoid duplicates.
+- Check for Seo Uno skills separately. A connection without skills is incomplete.
 
 ## 2. If this is ChatGPT
 
-If I pasted this into a regular ChatGPT conversation (web or desktop app, not Codex), you cannot install OpenSEO from here. Don't run commands or edit files. Instead, give me these steps and stop:
+If I pasted this into a regular ChatGPT conversation (web or desktop app, not Codex), you cannot install Seo Uno from here. Don't run commands or edit files. Instead, give me these steps and stop:
 
 1. Open the [OpenSEO plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6abddd2c7e4c819191f1398c4bd8e9b3) and select **Install plugin**.
 2. Sign in to OpenSEO and approve the connection.
@@ -29,7 +29,7 @@ The official plugin bundles MCP + SEO skills, with OpenSEO namespacing and share
 
 - **Codex:** follow the [plugin guide](https://openseo.so/docs/codex-plugin).
 - **Claude Code:** follow the [plugin guide](https://openseo.so/docs/claude-code-plugin).
-- **Claude Cowork, the Claude desktop app, or claude.ai:** you cannot install plugins from this chat, so don't run commands. Tell me to open **Customize** (in Cowork, the **Cowork** tab first) → **Plugins** → **+** or **Add** → **Add marketplace** → **Add from a repository**, enter `https://github.com/every-app/open-seo`, and install **OpenSEO**. Then I start a new task and type `/` to check that OpenSEO skills appear. If I already have a custom OpenSEO connector, have me remove it once the plugin signs in. Plugins need a paid plan, and the plugin connects only to hosted OpenSEO. On Free, skip it: have me add the [OpenSEO connector](https://claude.ai/directory/connectors/openseo) from Claude's directory (or search for OpenSEO under **Customize → Connectors**) and upload the [public skills](https://openseo.so/docs/skills/setup) in **Customize → Skills**. If `https://app.openseo.so/mcp` is not on openseo.so (self-hosted), skip it too: have me add that endpoint under **Customize → Connectors** → **Add custom connector** and upload the public skills the same way. Then continue at step 5.
+- **Claude Cowork, the Claude desktop app, or claude.ai:** you cannot install plugins from this chat, so don't run commands. Tell me to open **Customize** (in Cowork, the **Cowork** tab first) → **Plugins** → **+** or **Add** → **Add marketplace** → **Add from a repository**, enter `https://github.com/every-app/open-seo`, and install **OpenSEO**. Then I start a new task and type `/` to check that OpenSEO skills appear. If I already have a custom Seo Uno connector, have me remove it once the plugin signs in. Plugins need a paid plan, and the plugin connects only to hosted OpenSEO. On Free, skip it: have me add the [OpenSEO connector](https://claude.ai/directory/connectors/openseo) from Claude's directory (or search for OpenSEO under **Customize → Connectors**) and upload the [public skills](https://openseo.so/docs/skills/setup) in **Customize → Skills**. If `https://app.openseo.so/mcp` is not on openseo.so (self-hosted), skip it too: have me add that endpoint under **Customize → Connectors** → **Add custom connector** and upload the public skills the same way. Then continue at step 5.
 - **Other agents:** verify plugin compatibility in their current documentation.
 - Check the installed client's help before running commands.
 
@@ -42,12 +42,12 @@ If the plugin is unsupported:
 - Do not copy internal repository skills or duplicate bundled skills.
 - If skills are unsupported, use MCP alone and link to the workflow guides.
 
-For self-hosted OpenSEO, use its endpoint directly; the official plugin targets the hosted service.
+For self-hosted Seo Uno, use its endpoint directly; the official plugin targets the hosted service.
 
 ## 5. Sign in
 
-- **Hosted OpenSEO:** Prefer OAuth and let me approve login in my browser. If this client cannot use OAuth, send me to `https://app.openseo.so/settings` → API keys. Have me enter the key in the client's secret settings or environment, never chat or a repository.
-- **Self-hosted OpenSEO:** Follow the deployment's authentication instructions. A local server configured without authentication needs no OAuth or OpenSEO API key. For Cloudflare Access deployments, follow the self-hosting guide to configure Managed OAuth for the MCP client.
+- **Hosted Seo Uno:** Prefer OAuth and let me approve login in my browser. If this client cannot use OAuth, send me to `https://app.openseo.so/settings` → API keys. Have me enter the key in the client's secret settings or environment, never chat or a repository.
+- **Self-hosted Seo Uno:** Follow the deployment's authentication instructions. A local server configured without authentication needs no OAuth or Seo Uno API key. For Cloudflare Access deployments, follow the self-hosting guide to configure Managed OAuth for the MCP client.
 - **Manual setup needed?** Use this agent’s current documentation and give only the steps I need to do myself.
 
 ## 6. Reload and verify
@@ -67,7 +67,7 @@ Keep progress updates brief. The final reply must be **140 words or fewer** and 
 
 **Next**
 
-1. `[Give the native reload command or UI action for this agent, only if needed.]` Then say “Check that OpenSEO is connected.” Approve sign-in if prompted.
+1. `[Give the native reload command or UI action for this agent, only if needed.]` Then say “Check that Seo Uno is connected.” Approve sign-in if prompted.
 2. Try one of these:
    - `[SEO Audit invocation]` **(recommended)** — find your website's biggest SEO issues.
    - `[SEO Project Setup invocation]` — interview you about your website and set up its project context.

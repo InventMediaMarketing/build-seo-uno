@@ -44,7 +44,7 @@ export function OpenRouterKeyGate({
         </p>
         <p className="o-setup-lede">
           Create a key on OpenRouter, set it as <code>OPENROUTER_API_KEY</code>,
-          restart OpenSEO, then confirm here. The{" "}
+          restart Seo Uno, then confirm here. The{" "}
           <Link to="/help/openrouter-api-key">
             OpenRouter API key setup guide
           </Link>{" "}

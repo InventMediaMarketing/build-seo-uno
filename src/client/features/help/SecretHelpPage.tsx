@@ -71,7 +71,7 @@ export function SecretHelpPage({
           <ol className="o-ws-steps o-ws-help-steps">
             <li>
               In Cloudflare, go to <code>Compute</code> →{" "}
-              <code>Workers &amp; Pages</code> and open your OpenSEO Worker.
+              <code>Workers &amp; Pages</code> and open your Seo Uno Worker.
             </li>
             <li>
               Open <code>Settings</code>.
