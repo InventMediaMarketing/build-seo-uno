@@ -146,11 +146,14 @@ export function AuthenticatedAppLayout({
 
 function MobileTopBar() {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
-      <SidebarTrigger aria-label="Toggle sidebar" />
-      <Link to="/" className="ml-1 text-foreground">
-        <SeoUnoLogo variant="icon" className="seo-uno-logo--header" />
+    <div className="seo-uno-mobile-topbar shrink-0 border-b border-border bg-card px-2 py-2 md:hidden">
+      <div className="justify-self-start">
+        <SidebarTrigger aria-label="Toggle sidebar" />
+      </div>
+      <Link to="/" className="seo-uno-mobile-topbar-brand text-foreground">
+        <SeoUnoLogo variant="full" className="seo-uno-logo--header" />
       </Link>
+      <div aria-hidden="true" />
     </div>
   );
 }

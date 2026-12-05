@@ -146,15 +146,15 @@ export function Sidebar({
   const onSamRoute = pathname.includes("/sam");
 
   return (
-    <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
+    <UiSidebar variant="inset" collapsible="icon" className="md:!p-0">
       <SidebarHeader
-        className={cn("gap-0 px-3 pb-1", everyApp ? "pt-2" : "pt-3")}
+        className="gap-0 px-3 pb-1 pt-0 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0"
       >
         {everyApp ? <EveryAppLink /> : null}
         <Link
           to="/"
           onClick={() => setOpenMobile(false)}
-          className="px-1 pb-2 text-sidebar-foreground"
+          className="seo-uno-sidebar-brand px-1 py-3 text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-2"
         >
           <SeoUnoLogo
             variant="full"
@@ -162,11 +162,13 @@ export function Sidebar({
             className="seo-uno-logo--sidebar"
           />
         </Link>
-        <ProjectSwitcher
-          activeProjectId={projectId}
-          ready={ready}
-          onCloseDrawer={() => setOpenMobile(false)}
-        />
+        <div className="group-data-[collapsible=icon]:hidden">
+          <ProjectSwitcher
+            activeProjectId={projectId}
+            ready={ready}
+            onCloseDrawer={() => setOpenMobile(false)}
+          />
+        </div>
       </SidebarHeader>
 
       <SidebarContent>

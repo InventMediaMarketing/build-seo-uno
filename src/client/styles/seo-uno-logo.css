@@ -50,10 +50,57 @@
   --seo-uno-logo-h: 32px;
 }
 .seo-uno-logo--sidebar {
-  --seo-uno-logo-h: 26px;
+  max-width: 120px;
 }
-.seo-uno-logo--header {
-  --seo-uno-logo-h: 24px;
+.seo-uno-logo--sidebar .seo-uno-wordmark {
+  height: auto;
+  width: auto;
+  max-width: 120px;
+  max-height: 60px;
+  object-fit: contain;
+}
+
+/* Icon-collapsed rail is 3rem; keep the mark scaled to fit with no clipping. */
+.group-data-\[collapsible\=icon\] .seo-uno-logo--sidebar,
+[data-collapsible="icon"] .seo-uno-logo--sidebar {
+  max-width: 100%;
+}
+.group-data-\[collapsible\=icon\] .seo-uno-logo--sidebar .seo-uno-logo-mark,
+[data-collapsible="icon"] .seo-uno-logo--sidebar .seo-uno-logo-mark {
+  height: 32px;
+  width: 32px;
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+/* Mobile top bar: themed wordmark, a bit larger than the old 24px icon. */
+.seo-uno-logo--header .seo-uno-wordmark {
+  height: auto;
+  width: auto;
+  max-height: 36px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.seo-uno-sidebar-brand {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.seo-uno-mobile-topbar {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 2.5rem;
+  align-items: center;
+  column-gap: 0;
+}
+.seo-uno-mobile-topbar-brand {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
 }
 
 /* Auth/onboarding used to force a 40x40 square on the old PNG. Keep the
