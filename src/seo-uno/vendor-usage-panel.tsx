@@ -36,7 +36,11 @@ function GaugeCard(props: {
   meter: VendorUsageMeter;
   extra?: string | null;
 }) {
-  const unknown = !props.meter.storeAvailable;
+  const unknownMessage = !props.meter.storeAvailable
+    ? "Usage is unknown; the in-app store is not available."
+    : props.meter.used === null
+      ? "Usage is unknown; nothing is recorded for this period."
+      : null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -45,10 +49,8 @@ function GaugeCard(props: {
       </div>
       <MeterBar meter={props.meter} label={props.title} />
       <p className="text-sm">{vendorUsageSummary(props.meter)}</p>
-      {unknown ? (
-        <p className="text-sm opacity-70">
-          Usage is unknown; the in-app store is not available.
-        </p>
+      {unknownMessage ? (
+        <p className="text-sm opacity-70">{unknownMessage}</p>
       ) : null}
       {props.extra ? <p className="text-sm opacity-70">{props.extra}</p> : null}
       <p className="text-xs opacity-70">

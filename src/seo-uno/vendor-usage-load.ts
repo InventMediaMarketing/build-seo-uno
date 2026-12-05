@@ -3,8 +3,11 @@
  * SerpApi, or DataForSEO HTTP client is used here.
  */
 import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
-import { readDataforseoDailySpend } from "@/seo-uno/dataforseo-daily-cap";
-import type { DataforseoDailyCapStore } from "@/seo-uno/dataforseo-daily-cap";
+import {
+  capKvKey,
+  readDataforseoDailySpend,
+  type DataforseoDailyCapStore,
+} from "@/seo-uno/dataforseo-daily-cap";
 import { isQuotaStore } from "@/seo-uno/moz-d1";
 import {
   cacheMonth,
@@ -23,6 +26,7 @@ import {
   buildDataforseoUsage,
   buildMozUsage,
   buildSerpApiUsage,
+  parseStoredUsageCount,
   type StoredMozVendorQuota,
   type VendorUsageView,
 } from "@/seo-uno/vendor-usage";
@@ -48,13 +52,30 @@ function isKvStore(value: unknown): value is SerpApiKvStore {
 async function readSerpUsed(
   store: VendorUsageStores["serpStore"],
   month: string,
-): Promise<{ used: number | null; storeAvailable: boolean }> {
-  if (!store) return { used: null, storeAvailable: false };
+): Promise<{
+  used: number | null;
+  storeAvailable: boolean;
+  asOf: string | null;
+}> {
+  if (!store) return { used: null, storeAvailable: false, asOf: null };
   const raw = await Promise.resolve(store.get(usageKey(month)));
-  if (!raw?.trim()) return { used: 0, storeAvailable: true };
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0) return { used: null, storeAvailable: true };
-  return { used: Math.floor(n), storeAvailable: true };
+  const parsed = parseStoredUsageCount(raw);
+  if (!parsed.present) {
+    return { used: null, storeAvailable: true, asOf: null };
+  }
+  return { used: parsed.used, storeAvailable: true, asOf: parsed.asOf };
+}
+
+async function readDataforseoDisplaySpend(
+  store: DataforseoDailyCapStore | null | undefined,
+  date: string,
+): Promise<{ used: number | null; asOf: string | null }> {
+  if (!store) return { used: null, asOf: null };
+  const raw = await store.get(capKvKey(date));
+  const text = typeof raw === "string" ? raw : raw == null ? null : String(raw);
+  const parsed = parseStoredUsageCount(text, { money: true });
+  if (!parsed.present) return { used: null, asOf: null };
+  return { used: parsed.used, asOf: parsed.asOf };
 }
 
 async function storedMozVendorQuota(
@@ -92,6 +113,12 @@ export async function loadVendorUsage(
     readEnv: async () => stores.dataforseoCapRaw,
     now: () => now,
   });
+  // Display must not invent 0 when the daily-spend key is missing. Cap
+  // enforcement in readDataforseoDailySpend may still treat a missing key
+  // as 0 spend; that path is left unchanged.
+  const dfsDisplay = dfs.storeAvailable
+    ? await readDataforseoDisplaySpend(stores.dataforseoStore, dfs.date)
+    : { used: null, asOf: null };
   // If the caller omitted a DFS store on purpose (tests), do not fall through
   // to the Worker KV default. Production uses loadVendorUsageFromEnv instead.
   return {
@@ -107,12 +134,14 @@ export async function loadVendorUsage(
       cap: parseMonthlySearchCap(stores.serpCapRaw),
       used: serp.used,
       storeAvailable: serp.storeAvailable,
+      asOf: serp.asOf,
     }),
     dataforseo: buildDataforseoUsage({
       date: dfs.date,
       cap: dfs.capUsd,
-      used: dfs.spentUsd,
+      used: dfsDisplay.used,
       storeAvailable: dfs.storeAvailable,
+      asOf: dfsDisplay.asOf,
     }),
   };
 }

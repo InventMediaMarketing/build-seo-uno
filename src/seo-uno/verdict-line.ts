@@ -10,6 +10,7 @@ export type VerdictSerpInput = {
   siteOnSerp: boolean;
   organicPosition: number | null;
   aiOverviewPresent: boolean;
+  featuresAboveCount: number;
   pulledAt: string;
   source: string;
   provider: string;
@@ -22,10 +23,17 @@ export type VerdictSpeedInput = {
   provider: string;
 };
 
+export type GoogleConnectionStatus = {
+  connected: boolean;
+  label: string | null;
+};
+
 export type VerdictLine = {
   sentence: string;
   thin: boolean;
   firstCheckNote: string | null;
+  thinNote: string | null;
+  connectionNotes: string[];
   sourceLine: string;
   asOf: string | null;
   serp: VerdictSerpInput | null;
@@ -37,6 +45,35 @@ export const VERDICT_FIRST_CHECK_NOTE =
 
 export const VERDICT_EMPTY =
   "There's no stored search or speed result to build a verdict from yet.";
+
+export const VERDICT_THIN_NOTE =
+  "Limited data — only one stored feed contributes.";
+
+export function verdictThinNote(thin: boolean): string | null {
+  return thin ? VERDICT_THIN_NOTE : null;
+}
+
+export function googleConnectionNotes(input: {
+  gsc?: GoogleConnectionStatus | null;
+  ga4?: GoogleConnectionStatus | null;
+}): string[] {
+  const notes: string[] = [];
+  if (input.gsc?.connected) {
+    notes.push(
+      input.gsc.label
+        ? `Search Console is connected for ${input.gsc.label}; no stored performance figures yet.`
+        : "Search Console is connected; no stored performance figures yet.",
+    );
+  }
+  if (input.ga4?.connected) {
+    notes.push(
+      input.ga4.label
+        ? `Analytics is connected to ${input.ga4.label}; no stored performance figures yet.`
+        : "Analytics is connected; no stored performance figures yet.",
+    );
+  }
+  return notes;
+}
 
 export function hostFromUrl(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null;
@@ -74,6 +111,23 @@ export function formatLcpSeconds(seconds: number): string {
   return `${text} ${seconds === 1 ? "second" : "seconds"}`;
 }
 
+/** Features that typically sit above organic results. PAA is not counted unless an on-page order is stored. */
+export const CROWDING_FEATURES = [
+  "ai_overview",
+  "featured_snippet",
+  "local_pack",
+] as const;
+
+function isCrowdingFeature(feature: string | undefined): boolean {
+  return CROWDING_FEATURES.some((name) => name === feature);
+}
+
+export function crowdingLabel(count: number): "clean" | "crowded" | "buried" {
+  if (count <= 0) return "clean";
+  if (count === 1) return "crowded";
+  return "buried";
+}
+
 export function serpFromStoredRows(input: {
   query: string;
   location?: string;
@@ -93,9 +147,11 @@ export function serpFromStoredRows(input: {
   let organicPosition: number | null = null;
   let siteOnSerp = false;
   let aiOverviewPresent = false;
+  let featuresAboveCount = 0;
   for (const row of input.rows) {
-    if (row.kind === "feature" && row.feature === "ai_overview") {
-      aiOverviewPresent = true;
+    if (row.kind === "feature" && isCrowdingFeature(row.feature)) {
+      featuresAboveCount += 1;
+      if (row.feature === "ai_overview") aiOverviewPresent = true;
     }
     if (row.kind !== "organic") continue;
     const host =
@@ -114,6 +170,7 @@ export function serpFromStoredRows(input: {
     siteOnSerp,
     organicPosition,
     aiOverviewPresent,
+    featuresAboveCount,
     pulledAt: input.pulledAt,
     source: input.source,
     provider: input.provider,
@@ -131,7 +188,7 @@ function serpClause(serp: VerdictSerpInput): string | null {
   }
   const rank = `You're #${serp.organicPosition} organic for "${query}"`;
   if (serp.aiOverviewPresent) {
-    return `You're #${serp.organicPosition} organic for "${query}," but Google's AI Overview sits above your link`;
+    return `You're #${serp.organicPosition} organic for "${query}," and Google also shows an AI Overview for this search`;
   }
   return rank;
 }
@@ -163,12 +220,14 @@ function joinClauses(clauses: string[]): string {
 export function buildVerdictLine(input: {
   serp: VerdictSerpInput | null;
   speed: VerdictSpeedInput | null;
+  gsc?: GoogleConnectionStatus | null;
+  ga4?: GoogleConnectionStatus | null;
 }): VerdictLine {
   const clauses = [
     input.serp ? serpClause(input.serp) : null,
     input.speed ? speedClause(input.speed) : null,
   ].filter((part): part is string => Boolean(part));
-  const thin = clauses.length < 2;
+  const thin = clauses.length === 1;
   const sentence = joinClauses(clauses);
   const sources: string[] = [];
   const stamps: string[] = [];
@@ -192,6 +251,11 @@ export function buildVerdictLine(input: {
     sentence,
     thin,
     firstCheckNote: clauses.length > 0 ? VERDICT_FIRST_CHECK_NOTE : null,
+    thinNote: verdictThinNote(thin),
+    connectionNotes: googleConnectionNotes({
+      gsc: input.gsc,
+      ga4: input.ga4,
+    }),
     sourceLine,
     asOf,
     serp: input.serp,

@@ -107,7 +107,9 @@ function LiveSerpPage() {
           {serpApiHeaderCopy(status.data?.connected === true)}
         </p>
       </div>
-      {verdict.data ? <VerdictLineBanner verdict={verdict.data} /> : null}
+      {verdict.data ? (
+        <VerdictLineBanner verdict={verdict.data.verdict} />
+      ) : null}
       {status.isLoading ? (
         <p className="text-sm">Checking flag…</p>
       ) : status.isError ? (

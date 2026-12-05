@@ -17,6 +17,7 @@ import {
   normalizeHost,
   serpFromStoredRows,
   type VerdictLine,
+  type GoogleConnectionStatus,
   type VerdictSerpInput,
   type VerdictSpeedInput,
 } from "@/seo-uno/verdict-line";
@@ -35,6 +36,8 @@ export type VerdictLoadInput = {
   query?: string;
   location?: string;
   engine?: SerpApiEngine;
+  gsc?: GoogleConnectionStatus | null;
+  ga4?: GoogleConnectionStatus | null;
   fetch?: (input: string, init?: RequestInit) => Promise<Response>;
 };
 
@@ -156,5 +159,7 @@ export async function loadVerdictLine(
   return buildVerdictLine({
     serp,
     speed: input.speed ?? null,
+    gsc: input.gsc ?? null,
+    ga4: input.ga4 ?? null,
   });
 }

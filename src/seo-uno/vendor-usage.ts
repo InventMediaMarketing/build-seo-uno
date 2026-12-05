@@ -33,6 +33,67 @@ export type VendorUsageView = {
   dataforseo: VendorUsageMeter;
 };
 
+export function parseStoredUsageCount(
+  raw: string | null,
+  options?: { money?: boolean },
+): {
+  present: boolean;
+  used: number | null;
+  asOf: string | null;
+} {
+  if (raw == null || !raw.trim()) {
+    return { present: false, used: null, asOf: null };
+  }
+  const money = Boolean(options?.money);
+  const toCount = (value: number): number =>
+    money ? value : Math.floor(value);
+  const trimmed = raw.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    const n = Number(trimmed);
+    if (Number.isFinite(n) && n >= 0) {
+      return { present: true, used: toCount(n), asOf: null };
+    }
+  }
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed === "number" && Number.isFinite(parsed) && parsed >= 0) {
+      return { present: true, used: toCount(parsed), asOf: null };
+    }
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) {
+      const record: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(parsed)) record[key] = value;
+      const rawUsed =
+        record.used ?? record.searchesUsed ?? record.value ?? record.spentUsd;
+      const asOf =
+        typeof record.asOf === "string" && record.asOf
+          ? record.asOf
+          : typeof record.pulledAt === "string" && record.pulledAt
+            ? record.pulledAt
+            : null;
+      if (
+        typeof rawUsed === "number" &&
+        Number.isFinite(rawUsed) &&
+        rawUsed >= 0
+      ) {
+        return { present: true, used: toCount(rawUsed), asOf };
+      }
+      if (typeof rawUsed === "string" && rawUsed.trim() !== "") {
+        const n = Number(rawUsed);
+        if (Number.isFinite(n) && n >= 0) {
+          return { present: true, used: toCount(n), asOf };
+        }
+      }
+    }
+  } catch {
+    // unreadable but present
+  }
+  return { present: true, used: null, asOf: null };
+}
+
 export function usageLeft(
   used: number | null,
   cap: number | null,

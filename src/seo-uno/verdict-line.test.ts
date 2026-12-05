@@ -4,6 +4,7 @@ import { SERPAPI_PROVIDER, SERPAPI_SOURCE, cacheKey } from "./serpapi";
 import {
   VERDICT_EMPTY,
   VERDICT_FIRST_CHECK_NOTE,
+  VERDICT_THIN_NOTE,
   buildVerdictLine,
   lcpSecondsFromMs,
   serpFromStoredRows,
@@ -62,8 +63,10 @@ describe("verdict line from stored fields", () => {
       },
     });
     expect(verdict.sentence).toBe(
-      "You're #1 organic for \"thankful vibe,\" but Google's AI Overview sits above your link, and mobile load is a problem at 10.2 seconds.",
+      'You\'re #1 organic for "thankful vibe," and Google also shows an AI Overview for this search, and mobile load is a problem at 10.2 seconds.',
     );
+    expect(verdict.thin).toBe(false);
+    expect(verdict.thinNote).toBeNull();
     expect(verdict.firstCheckNote).toBe(VERDICT_FIRST_CHECK_NOTE);
     expect(verdict.sentence).not.toContain("7 days");
     expect(verdict.sentence).not.toContain("unchanged");
@@ -72,14 +75,18 @@ describe("verdict line from stored fields", () => {
   it("leaves a missing feed out and does not invent a rank, LCP, or comparison", () => {
     const searchOnly = buildVerdictLine({ serp, speed: null });
     expect(searchOnly.sentence).toBe(
-      "You're #1 organic for \"thankful vibe,\" but Google's AI Overview sits above your link.",
+      'You\'re #1 organic for "thankful vibe," and Google also shows an AI Overview for this search.',
     );
     expect(searchOnly.sentence).not.toContain("10.2");
+    expect(searchOnly.sentence).not.toContain("sits above your link");
     expect(searchOnly.thin).toBe(true);
+    expect(searchOnly.thinNote).toBe(VERDICT_THIN_NOTE);
 
     const empty = buildVerdictLine({ serp: null, speed: null });
     expect(empty.sentence).toBe(VERDICT_EMPTY);
     expect(empty.firstCheckNote).toBeNull();
+    expect(empty.thin).toBe(false);
+    expect(empty.thinNote).toBeNull();
     expect(empty.asOf).toBeNull();
     expect(empty.sourceLine).toBe("Source: none yet");
 
@@ -103,6 +110,31 @@ describe("verdict line from stored fields", () => {
     const honest = buildVerdictLine({ serp: absent, speed: null });
     expect(honest.sentence).toContain("does not show this site");
     expect(honest.sentence).not.toContain("#1");
+    expect(honest.thin).toBe(true);
+    expect(honest.thinNote).toBe(VERDICT_THIN_NOTE);
+  });
+
+  it("shows the thin-data marker when only one feed contributes, and names a stored Google connection without inventing figures", () => {
+    const searchOnly = buildVerdictLine({
+      serp,
+      speed: null,
+      gsc: { connected: true, label: "https://thankfulvibe.com/" },
+      ga4: { connected: true, label: "Thankful Vibe Website" },
+    });
+    expect(searchOnly.thin).toBe(true);
+    expect(searchOnly.thinNote).toBe(VERDICT_THIN_NOTE);
+    expect(searchOnly.connectionNotes).toEqual([
+      "Search Console is connected for https://thankfulvibe.com/; no stored performance figures yet.",
+      "Analytics is connected to Thankful Vibe Website; no stored performance figures yet.",
+    ]);
+    expect(searchOnly.sentence).not.toContain("click");
+    expect(searchOnly.sentence).not.toContain("impression");
+    const bannerSource = readFileSync(
+      "src/seo-uno/verdict-line-banner.tsx",
+      "utf8",
+    );
+    expect(bannerSource).toContain("thinNote");
+    expect(bannerSource).toContain("connectionNotes");
   });
 });
 
@@ -126,7 +158,7 @@ describe("verdict loader stays offline", () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(store.get).toHaveBeenCalled();
     expect(verdict.sentence).toBe(
-      "You're #1 organic for \"thankful vibe,\" but Google's AI Overview sits above your link.",
+      'You\'re #1 organic for "thankful vibe," and Google also shows an AI Overview for this search.',
     );
     expect(verdict.sentence).not.toContain("10.2");
     expect(verdict.asOf).toBe(pulledAt);

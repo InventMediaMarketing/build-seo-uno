@@ -12,6 +12,14 @@ export function VerdictLineBanner(props: { verdict: VerdictLine }) {
       {props.verdict.firstCheckNote ? (
         <p className="text-sm opacity-70">{props.verdict.firstCheckNote}</p>
       ) : null}
+      {props.verdict.thinNote ? (
+        <p className="text-sm opacity-70">{props.verdict.thinNote}</p>
+      ) : null}
+      {props.verdict.connectionNotes.map((note) => (
+        <p key={note} className="text-sm opacity-70">
+          {note}
+        </p>
+      ))}
       <p className="text-xs opacity-70">
         {props.verdict.sourceLine}
         {asOf ? ` · As of: ${asOf}` : ""}

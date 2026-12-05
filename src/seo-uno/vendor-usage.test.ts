@@ -141,8 +141,8 @@ describe("vendor usage loaders stay offline", () => {
     expect(usage.dataforseo.cap).toBe(2);
   });
 
-  it("treats an empty but available SerpApi or DataForSEO counter as 0, not unknown", async () => {
-    const usage = await loadVendorUsage({
+  it("shows — when a SerpApi or DataForSEO key is missing, and 0 with as-of when a stored 0 is present", async () => {
+    const missing = await loadVendorUsage({
       now: new Date("2026-12-05T22:00:00.000Z"),
       mozStore: memoryMozStore(),
       mozCapRaw: "2500",
@@ -154,10 +154,52 @@ describe("vendor usage loaders stay offline", () => {
       },
       dataforseoCapRaw: "2",
     });
-    expect(usage.moz.used).toBe(0);
-    expect(usage.serpapi.used).toBe(0);
-    expect(usage.dataforseo.used).toBe(0);
-    expect(usage.dataforseo.left).toBe(2);
+    expect(missing.moz.used).toBe(0);
+    expect(missing.serpapi.used).toBeNull();
+    expect(missing.serpapi.left).toBeNull();
+    expect(missing.serpapi.asOf).toBeNull();
+    expect(vendorUsageSummary(missing.serpapi)).toBe(
+      "— used / 250 cap (— left)",
+    );
+    expect(missing.dataforseo.used).toBeNull();
+    expect(missing.dataforseo.left).toBeNull();
+    expect(vendorUsageSummary(missing.dataforseo)).toBe(
+      "— spent / $2.00 cap (— left)",
+    );
+
+    const asOf = "2026-12-05T22:00:00.000Z";
+    const storedZero = await loadVendorUsage({
+      now: new Date(asOf),
+      mozStore: memoryMozStore(),
+      mozCapRaw: "2500",
+      serpStore: {
+        get: async () => JSON.stringify({ used: 0, asOf }),
+      },
+      serpCapRaw: "250",
+      dataforseoStore: {
+        get: async () =>
+          JSON.stringify({
+            date: "2026-12-05",
+            spentUsd: 0,
+            requests: 0,
+            asOf,
+          }),
+        put: async () => undefined,
+      },
+      dataforseoCapRaw: "2",
+    });
+    expect(storedZero.serpapi.used).toBe(0);
+    expect(storedZero.serpapi.left).toBe(250);
+    expect(storedZero.serpapi.asOf).toBe(asOf);
+    expect(vendorUsageSummary(storedZero.serpapi)).toBe(
+      "0 used / 250 cap (250 left)",
+    );
+    expect(storedZero.dataforseo.used).toBe(0);
+    expect(storedZero.dataforseo.left).toBe(2);
+    expect(storedZero.dataforseo.asOf).toBe(asOf);
+    expect(vendorUsageSummary(storedZero.dataforseo)).toBe(
+      "$0.00 spent / $2.00 cap ($2.00 left)",
+    );
   });
 
   it("reads a stored Moz quota.lookup and never fetches a new one", async () => {
