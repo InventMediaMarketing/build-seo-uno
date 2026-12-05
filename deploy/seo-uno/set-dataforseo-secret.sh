@@ -143,8 +143,12 @@ set +e
   ensure_workers_dev_off() { # ensure_workers_dev_off WORKER
     local worker="$1" body enabled
     body="$(cf GET "/accounts/$ACCOUNT_ID/workers/scripts/$worker/subdomain")"
-    enabled="$(printf '%s' "$body" | jq -r '.result.enabled // empty')"
-    previews="$(printf '%s' "$body" | jq -r '.result.previews_enabled // empty')"
+    # jq `//` treats JSON false as missing; use raw booleans only.
+    if ! printf '%s' "$body" | jq -e '.success == true and (.result|type=="object")' >/dev/null; then
+      stop "workers.dev status read failed on $worker."
+    fi
+    enabled="$(printf '%s' "$body" | jq -r '.result.enabled')"
+    previews="$(printf '%s' "$body" | jq -r '.result.previews_enabled')"
     if [[ "$enabled" == "true" || "$previews" == "true" ]]; then
       log "workers.dev was enabled on $worker; turning it off."
       body="$(cf POST "/accounts/$ACCOUNT_ID/workers/scripts/$worker/subdomain" \
