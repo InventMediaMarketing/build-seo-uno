@@ -74,6 +74,11 @@ const projectNavItems = [
     icon: TrophyIcon,
   },
   {
+    to: "/p/$projectId/live-serp" as const,
+    label: "Live SERP check",
+    icon: ChartLineIcon,
+  },
+  {
     to: "/p/$projectId/domain" as const,
     label: "Domain Overview",
     icon: GlobeIcon,
@@ -176,6 +181,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/pagespeed"),
         byPath("/p/$projectId/bing-indexnow"),
         byPath("/p/$projectId/moz"),
+        byPath("/p/$projectId/live-serp"),
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
