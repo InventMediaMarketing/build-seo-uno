@@ -109,7 +109,7 @@ describe("mozJsonRpc cache, cap and throttle", () => {
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
     expect(body).toHaveProperty("id");
-    const rpcId = (body as { id: unknown }).id;
+    const rpcId = (body as unknown as { id: unknown }).id;
     expect(typeof rpcId).toBe("string");
     expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
     expect(rpcId).not.toBe(siteKey);
@@ -263,7 +263,7 @@ describe("fetchMozSiteMetrics", () => {
       throw new Error("expected JSON-RPC body");
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
-    const rpcId = (body as { id: unknown }).id;
+    const rpcId = (body as unknown as { id: unknown }).id;
     expect(typeof rpcId).toBe("string");
     expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
     expect(rpcId).not.toBe(
