@@ -185,6 +185,25 @@ describe("Google OAuth grants", () => {
     );
   });
 
+  it("builds the registered app.seo.uno redirect_uris for GSC and GA4", async () => {
+    const origin = "https://app.seo.uno";
+    const expected = [
+      [oauth.GSC_INTEGRATION, `${origin}/api/gsc/oauth/callback`],
+      [oauth.GA4_INTEGRATION, `${origin}/api/ga4/oauth/callback`],
+    ] as const;
+    for (const [integration, redirectUri] of expected) {
+      const url = new URL(
+        await oauth.createGoogleAuthorizationUrl({
+          integration,
+          userId,
+          callbackURL: `${origin}/p/project/settings/integrations`,
+          publicOrigin: origin,
+        }),
+      );
+      expect(url.searchParams.get("redirect_uri")).toBe(redirectUri);
+    }
+  });
+
   it("exchanges the code with PKCE and persists the grant", async () => {
     const authorizeUrl = await authorizationUrl(oauth.GA4_INTEGRATION);
     const state = authorizeUrl.searchParams.get("state")!;

@@ -16,8 +16,10 @@
 #   8. If the app Worker has no BETTER_AUTH_SECRET, generate a 48-character
 #      value on the box and pipe it to `wrangler secret put` (after deploy,
 #      so workers.dev stays off). Never print, store or commit it.
-#      GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and KEYWORDS_EVERYWHERE_API_KEY
-#      stay unset until collected separately; the app renders without them.
+#      GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set separately with
+#      deploy/seo-uno/set-google-oauth-secrets.sh (not this script).
+#      KEYWORDS_EVERYWHERE_API_KEY stays unset until collected separately;
+#      the app renders without it.
 #   9. workers.dev STAYS OFF (Roman's DoD, Dec 4 3:05 PM ET). The script never
 #      enables it; --no-workers-dev is the default and makes that explicit. If
 #      it is found enabled, the script turns it back off. app.seo.uno behind

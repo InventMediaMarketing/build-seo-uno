@@ -29,6 +29,13 @@
   "vars": {
     "AUTH_MODE": "cloudflare_access",
     "DATABASE_PROVIDER": "d1",
+    // seo.uno fork: default-on daily DataForSEO spend cap (USD, UTC day).
+    // "off" / "0" / "unlimited" disables it. Not a secret.
+    "DATAFORSEO_DAILY_CAP_USD": "2",
+    // Pin the public origin so Google OAuth redirect_uris are always
+    // https://app.seo.uno/api/{gsc,ga4}/oauth/callback, never workers.dev
+    // or an internal request host. getPublicOrigin() reads this first.
+    "PUBLIC_ORIGIN": "https://app.seo.uno",
     // TEAM_DOMAIN and POLICY_AUD are written by deploy/seo-uno/provision.sh
     // after the Access app exists. They are plain vars, not secrets.
     "TEAM_DOMAIN": "https://divine-heart-1ba9.cloudflareaccess.com",
