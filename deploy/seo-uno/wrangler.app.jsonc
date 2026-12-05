@@ -33,11 +33,10 @@
     // "off" / "0" / "unlimited" disables it. Not a secret.
     "DATAFORSEO_DAILY_CAP_USD": "2",
     // Moz plan limits. Bad or missing values fall back in code to these
-    // defaults. Raise MOZ_MONTHLY_ROW_CAP if the Moz plan allows more rows.
-    // Not secrets. The flag and MOZ_API_TOKEN stay unset until Roman sets
-    // the token from a secret card.
-    "MOZ_MONTHLY_ROW_CAP": "45",
+    // defaults. Giaco approved 2500 rows for this month. Not secrets.
+    "MOZ_MONTHLY_ROW_CAP": "2500",
     "MOZ_MIN_INTERVAL_MS": "10000",
+    "SEO_UNO_MOZ_ENABLED": "true",
     // SerpApi monthly search cap (free plan is 250). Bad or missing values
     // fall back in code to 250. Not a secret. SERPAPI_API_KEY and the
     // SEO_UNO_SERPAPI_ENABLED flag stay unset until Roman sets the key.

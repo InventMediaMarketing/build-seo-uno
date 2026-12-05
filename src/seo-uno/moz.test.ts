@@ -12,6 +12,10 @@ import {
   memoryMozStore,
   mozCacheKey,
   mozJsonRpc,
+  mozUsageKey,
+  normalizeMozSiteQuery,
+  createKvMozStore,
+  fetchMozSiteMetrics,
   parseMinIntervalMs,
   parseMonthlyRowCap,
   parseSiteMetrics,
@@ -168,5 +172,89 @@ describe("mozJsonRpc cache, cap and throttle", () => {
       deps,
     );
     expect(sleep).toHaveBeenCalledWith(MOZ_MIN_INTERVAL_MS_DEFAULT - 2000);
+  });
+});
+
+describe("normalizeMozSiteQuery and KV store", () => {
+  it("canonicalizes a bare domain to https://host/", async () => {
+    expect(normalizeMozSiteQuery("thankfulvibe.com")).toBe(
+      "https://thankfulvibe.com/",
+    );
+    expect(normalizeMozSiteQuery("https://ThankfulVibe.com/about")).toBe(
+      "https://thankfulvibe.com/",
+    );
+    expect(mozUsageKey("2026-12")).toBe("moz:usage:2026-12");
+
+    const map = new Map<string, string>();
+    const store = createKvMozStore({
+      get: (key) => map.get(key) ?? null,
+      put: (key, value) => {
+        map.set(key, value);
+      },
+    });
+    await store.set({
+      key: "moz:2026-12:site:https://thankfulvibe.com/",
+      month: "2026-12",
+      pulledAt: "2026-12-05T17:00:00.000Z",
+      rowsCharged: 1,
+      payload: { result: { site_metrics: { domain_authority: 20 } } },
+    });
+    expect(await store.monthRowsUsed("2026-12")).toBe(1);
+    const cached = await store.get(
+      "moz:2026-12:site:https://thankfulvibe.com/",
+    );
+    expect(cached?.rowsCharged).toBe(1);
+  });
+});
+
+describe("fetchMozSiteMetrics", () => {
+  it("charges 1 row on a live site-metrics call and 0 on a cache hit", async () => {
+    const store = memoryMozStore();
+    let calledUrl: string | undefined;
+    let calledInit: RequestInit | undefined;
+    const fetchFn = vi.fn(async (input: string, init?: RequestInit) => {
+      calledUrl = input;
+      calledInit = init;
+      return jsonOk({
+        result: {
+          site_metrics: {
+            domain_authority: 34,
+            page_authority: 28,
+            spam_score: 3,
+          },
+        },
+      });
+    });
+    const deps = {
+      fetch: fetchFn,
+      store,
+      throttle: { lastRequestAtMs: null },
+      now,
+      cap: 2500,
+    };
+    const first = await fetchMozSiteMetrics("thankfulvibe.com", "token", deps);
+    const second = await fetchMozSiteMetrics("thankfulvibe.com", "token", deps);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(first.query).toBe("https://thankfulvibe.com/");
+    expect(first.fromCache).toBe(false);
+    expect(first.rowsCharged).toBe(1);
+    expect(first.metrics).toEqual({
+      domainAuthority: 34,
+      pageAuthority: 28,
+      spamScore: 3,
+    });
+    expect(second.fromCache).toBe(true);
+    expect(second.rowsCharged).toBe(0);
+    expect(store.monthRowsUsed(month)).toBe(1);
+    expect(calledUrl).toBe(MOZ_ENDPOINT);
+    const rawBody = calledInit?.body;
+    if (typeof rawBody !== "string") {
+      throw new Error("expected string body");
+    }
+    const body: unknown = JSON.parse(rawBody);
+    if (typeof body !== "object" || body === null || !("method" in body)) {
+      throw new Error("expected JSON-RPC body");
+    }
+    expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
   });
 });

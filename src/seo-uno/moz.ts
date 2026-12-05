@@ -1,8 +1,9 @@
 /**
- * seo.uno Moz adapter (mocked until MOZ_API_TOKEN exists).
+ * seo.uno Moz adapter.
  *
  * JSON-RPC POST https://api.moz.com/jsonrpc with the `x-moz-token` header.
- * Feature flag SEO_UNO_MOZ_ENABLED stays OFF until the token is set.
+ * Feature flag SEO_UNO_MOZ_ENABLED and MOZ_API_TOKEN must both be set
+ * before any live call.
  * This module never sets a secret. No live Moz calls from tests or from
  * the default not-connected path.
  *
@@ -63,7 +64,7 @@ export type MozThrottleState = {
   lastRequestAtMs: number | null;
 };
 
-function utcMonth(now: Date): string {
+export function utcMonth(now: Date): string {
   return now.toISOString().slice(0, 7);
 }
 
@@ -271,5 +272,116 @@ export function memoryMozStore(): MozCacheStore & { entries: MozCacheEntry[] } {
         .filter((e) => e.month === month)
         .reduce((sum, e) => sum + e.rowsCharged, 0);
     },
+  };
+}
+
+/** Canonical site query + cache target: https://example.com/ */
+export function normalizeMozSiteQuery(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    const url = new URL(withProto);
+    return `${url.protocol}//${url.hostname.toLowerCase()}/`;
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
+export function mozUsageKey(month: string): string {
+  return `moz:usage:${month}`;
+}
+
+export type MozKvBinding = {
+  get(key: string): Promise<string | null> | string | null;
+  put(key: string, value: string): Promise<void> | void;
+};
+
+function parseCacheEntry(value: unknown): MozCacheEntry | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.key !== "string" || typeof value.month !== "string") {
+    return null;
+  }
+  if (
+    typeof value.pulledAt !== "string" ||
+    typeof value.rowsCharged !== "number"
+  ) {
+    return null;
+  }
+  return {
+    key: value.key,
+    month: value.month,
+    pulledAt: value.pulledAt,
+    rowsCharged: value.rowsCharged,
+    payload: value.payload,
+  };
+}
+
+/** Production KV-backed cache and monthly row counter. */
+export function createKvMozStore(kv: MozKvBinding): MozCacheStore {
+  return {
+    async get(key) {
+      const raw = await kv.get(key);
+      if (!raw) return null;
+      try {
+        return parseCacheEntry(JSON.parse(raw));
+      } catch {
+        return null;
+      }
+    },
+    async set(entry) {
+      await kv.put(entry.key, JSON.stringify(entry));
+      if (entry.rowsCharged > 0) {
+        const used = await this.monthRowsUsed(entry.month);
+        await kv.put(
+          mozUsageKey(entry.month),
+          String(used + entry.rowsCharged),
+        );
+      }
+    },
+    async monthRowsUsed(month) {
+      const raw = await kv.get(mozUsageKey(month));
+      if (!raw?.trim()) return 0;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    },
+  };
+}
+
+export async function fetchMozSiteMetrics(
+  siteQuery: string,
+  token: string,
+  deps: MozRunnerDeps,
+): Promise<{
+  fromCache: boolean;
+  pulledAt: string;
+  rowsCharged: number;
+  metrics: MozSiteMetrics;
+  query: string;
+}> {
+  const query = normalizeMozSiteQuery(siteQuery);
+  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const result = await mozJsonRpc(
+    {
+      token,
+      method: MOZ_METHOD_SITE_METRICS,
+      params: {
+        data: {
+          site_query: { query, scope: "domain" },
+        },
+      },
+      rowsCharged: MOZ_ROW_COST.siteMetrics,
+      cacheKey: mozCacheKey("site", query, month),
+    },
+    deps,
+  );
+  return {
+    fromCache: result.fromCache,
+    pulledAt: result.pulledAt,
+    rowsCharged: result.rowsCharged,
+    metrics: parseSiteMetrics(result.payload),
+    query,
   };
 }
