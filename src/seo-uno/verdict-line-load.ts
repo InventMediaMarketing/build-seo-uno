@@ -43,7 +43,7 @@ export type VerdictLoadInput = {
 
 const CACHE_PREFIX = "serpapi:cache:";
 
-type CachedSerp = {
+export type CachedSerp = {
   engine: string;
   query: string;
   location: string;
@@ -120,42 +120,53 @@ function preferCached(
   return pick[0] ?? null;
 }
 
+export async function loadCachedSerp(
+  input: VerdictLoadInput,
+): Promise<CachedSerp | null> {
+  void input.fetch;
+  const siteHost = normalizeHost(input.siteHost);
+  if (!input.store || !siteHost) return null;
+  const found: CachedSerp[] = [];
+  if (input.query) {
+    const engine = input.engine ?? "google";
+    const location = input.location ?? "";
+    const key = cacheKey(engine, input.query, location);
+    const cached = await readCached(input.store, key);
+    if (cached) found.push(cached);
+  }
+  if (found.length === 0 && input.store.list) {
+    const listed = await input.store.list({ prefix: CACHE_PREFIX });
+    for (const item of listed.keys) {
+      const cached = await readCached(input.store, item.name);
+      if (cached) found.push(cached);
+    }
+  }
+  return preferCached(found, siteHost);
+}
+
+export function serpInputFromCached(
+  cached: CachedSerp,
+  siteHost: string,
+): VerdictSerpInput {
+  return serpFromStoredRows({
+    query: cached.query,
+    location: cached.location,
+    siteHost,
+    rows: cached.rows,
+    pulledAt: cached.pulledAt,
+    source: VERDICT_SERP_SOURCE,
+    provider: VERDICT_SERP_PROVIDER,
+  });
+}
+
 export async function loadVerdictLine(
   input: VerdictLoadInput,
 ): Promise<VerdictLine> {
   // The optional fetch hook is accepted only so tests can prove it is unused.
-  void input.fetch;
+  const cached = await loadCachedSerp(input);
   const siteHost = normalizeHost(input.siteHost);
-  let serp: VerdictSerpInput | null = null;
-  if (input.store && siteHost) {
-    const found: CachedSerp[] = [];
-    if (input.query) {
-      const engine = input.engine ?? "google";
-      const location = input.location ?? "";
-      const key = cacheKey(engine, input.query, location);
-      const cached = await readCached(input.store, key);
-      if (cached) found.push(cached);
-    }
-    if (found.length === 0 && input.store.list) {
-      const listed = await input.store.list({ prefix: CACHE_PREFIX });
-      for (const item of listed.keys) {
-        const cached = await readCached(input.store, item.name);
-        if (cached) found.push(cached);
-      }
-    }
-    const chosen = preferCached(found, siteHost);
-    if (chosen) {
-      serp = serpFromStoredRows({
-        query: chosen.query,
-        location: chosen.location,
-        siteHost,
-        rows: chosen.rows,
-        pulledAt: chosen.pulledAt,
-        source: VERDICT_SERP_SOURCE,
-        provider: VERDICT_SERP_PROVIDER,
-      });
-    }
-  }
+  const serp =
+    cached && siteHost ? serpInputFromCached(cached, siteHost) : null;
   return buildVerdictLine({
     serp,
     speed: input.speed ?? null,
