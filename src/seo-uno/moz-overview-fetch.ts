@@ -15,7 +15,7 @@ import {
   mozCacheKey,
   mozJsonRpc,
   normalizeMozSiteQuery,
-  utcMonth,
+  cacheMonth,
   type MozRunnerDeps,
 } from "@/seo-uno/moz";
 import type { MozPullOptions } from "@/seo-uno/moz-fetch";
@@ -50,7 +50,7 @@ export async function fetchMozTopPages(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -92,7 +92,7 @@ export async function fetchMozRankingCount(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -126,7 +126,7 @@ export async function fetchMozRankingList(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -169,7 +169,7 @@ export async function fetchMozIntersect(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const domains = competitorDomains.slice(0, 2);
   if (domains.length === 0) {
     throw new Error("Need competitors before a link-gap pull.");

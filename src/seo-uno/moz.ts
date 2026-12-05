@@ -1,22 +1,19 @@
 /**
- * seo.uno Moz adapter.
- *
- * JSON-RPC POST https://api.moz.com/jsonrpc with the `x-moz-token` header.
- * Feature flag SEO_UNO_MOZ_ENABLED and MOZ_API_TOKEN must both be set
- * before any live call.
- * This module never sets a secret. No live Moz calls from tests or from
- * the default not-connected path.
- *
- * Config vars, read at runtime (bad or missing values fall back):
- *   MOZ_MONTHLY_ROW_CAP, default "45" (production sets 2500; stay at or below 2500)
- *   MOZ_MIN_INTERVAL_MS, default "10000"
- * Hub sections are button-pulled. Cache by UTC month (document the gap vs
- * Moz's period_reset at 3:00 AM ET on the 1st). Failed calls never cache
- * or increment the ledger. JSON-RPC id is a random UUID, never the cache key.
+ * seo.uno Moz adapter. JSON-RPC POST https://api.moz.com/jsonrpc with
+ * `x-moz-token`. Flag and token must both be set; this module never
+ * sets a secret. Cache months use America/New_York and dual-read older
+ * UTC keys. Failed calls never cache or increment the ledger.
  */
 
 import { isMozEnabled } from "@/seo-uno/flags";
 import { MOZ_HISTORY_SERIES } from "@/seo-uno/moz-parse";
+import {
+  cacheMonth,
+  mozCacheKeyWithMonth,
+  mozCacheReadMonths,
+} from "@/seo-uno/moz-cache-month";
+
+export { cacheMonth, mozCacheKeyWithMonth, mozCacheReadMonths };
 
 export const MOZ_PROVIDER = "Moz";
 export const MOZ_SOURCE = "Moz API JSON-RPC https://api.moz.com/jsonrpc";
@@ -90,14 +87,13 @@ export const MOZ_ROW_COST = {
   asyncLookup: 0,
 } as const;
 
-export const MOZ_NOT_CONNECTED_FLAG_OFF =
-  "flagged off: SEO_UNO_MOZ_ENABLED is not on, and MOZ_API_TOKEN is unset. No Moz calls are made. Roman will set the token from a secret card later.";
+export const MOZ_NOT_CONNECTED_FLAG_OFF = "Moz is not connected yet.";
 
 export type MozCacheSource = "app" | "box-pulled";
 
 export type MozCacheEntry = {
   key: string;
-  month: string; // YYYY-MM UTC
+  month: string; // YYYY-MM in America/New_York (older entries used UTC)
   pulledAt: string;
   rowsCharged: number;
   payload: unknown;
@@ -270,16 +266,20 @@ export async function mozJsonRpc(
   const { token, method, params, rowsCharged, cacheKey, force } = request;
   const now = deps.now ?? (() => new Date());
   const pulledAtDate = now();
-  const month = utcMonth(pulledAtDate);
+  const month = cacheMonth(pulledAtDate);
   if (!force && cacheKey) {
-    const cached = await deps.store.get(cacheKey);
-    if (cached && cached.month === month) {
-      return {
-        fromCache: true,
-        pulledAt: cached.pulledAt,
-        payload: cached.payload,
-        rowsCharged: 0,
-      };
+    for (const readMonth of mozCacheReadMonths(pulledAtDate)) {
+      const cached = await deps.store.get(
+        mozCacheKeyWithMonth(cacheKey, readMonth),
+      );
+      if (cached && cached.month === readMonth) {
+        return {
+          fromCache: true,
+          pulledAt: cached.pulledAt,
+          payload: cached.payload,
+          rowsCharged: 0,
+        };
+      }
     }
   }
   const used = await deps.store.monthRowsUsed(month);

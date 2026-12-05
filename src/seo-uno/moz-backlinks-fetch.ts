@@ -14,7 +14,7 @@ import {
   mozCacheKey,
   mozJsonRpc,
   normalizeMozSiteQuery,
-  utcMonth,
+  cacheMonth,
   type MozCacheKind,
   type MozRunnerDeps,
 } from "@/seo-uno/moz";
@@ -63,7 +63,7 @@ async function fetchBacklinksList(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,

@@ -12,9 +12,10 @@ import {
   MOZ_SUGGEST_TIMEOUT_MS,
   mozCacheKey,
   mozJsonRpc,
-  utcMonth,
+  cacheMonth,
   type MozRunnerDeps,
 } from "@/seo-uno/moz";
+import { readMozCachedEntry } from "@/seo-uno/moz-cache-month";
 import {
   mozKeywordTarget,
   mozKeywordSerpQuery,
@@ -49,11 +50,15 @@ export async function startMozSuggestions(
   options?: MozPullOptions,
 ): Promise<MozSuggestionPull> {
   const query = mozKeywordTarget(keyword);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
-  const cacheKey = mozCacheKey("kw_suggest", query, month);
+  const now = (deps.now ?? (() => new Date()))();
+  const month = cacheMonth(now);
   if (!options?.force) {
-    const cached = await deps.store.get(cacheKey);
-    if (cached && cached.month === month) {
+    const cached = await readMozCachedEntry(
+      deps.store,
+      (readMonth) => mozCacheKey("kw_suggest", query, readMonth),
+      now,
+    );
+    if (cached) {
       return {
         fromCache: true,
         pulledAt: cached.pulledAt,
@@ -112,7 +117,7 @@ export async function finishSuggestionLookup(
   deps: MozRunnerDeps,
 ): Promise<MozSuggestionPull> {
   const query = mozKeywordTarget(keyword);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const call = await lookupMozAsyncCall(token, asyncId, deps);
   const pulledAt = (deps.now ?? (() => new Date()))().toISOString();
   if (call.status === "complete") {

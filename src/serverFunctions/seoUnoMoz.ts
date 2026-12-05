@@ -9,7 +9,7 @@ import {
   getMozConnectionStatus,
   parseMinIntervalMs,
   parseMonthlyRowCap,
-  utcMonth,
+  cacheMonth,
 } from "@/seo-uno/moz";
 import {
   fetchMozBrandAuthority,
@@ -42,7 +42,9 @@ async function connectionAndUsage() {
   const monthlyRowCap = parseMonthlyRowCap(capRaw);
   const minIntervalMs = parseMinIntervalMs(intervalRaw);
   const store = await mozStore();
-  const rowsUsed = store ? await store.monthRowsUsed(utcMonth(new Date())) : 0;
+  const rowsUsed = store
+    ? await store.monthRowsUsed(cacheMonth(new Date()))
+    : 0;
   const rowsLeft = Math.max(0, monthlyRowCap - rowsUsed);
   return {
     ...status,
@@ -244,7 +246,7 @@ export const pullMozHubSection = createServerFn({ method: "POST" })
           deps,
           options,
         );
-        const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
         return {
           ok: true as const,
           section: data.section,
@@ -261,7 +263,7 @@ export const pullMozHubSection = createServerFn({ method: "POST" })
           deps,
           options,
         );
-        const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
         return {
           ok: true as const,
           section: data.section,
@@ -278,7 +280,7 @@ export const pullMozHubSection = createServerFn({ method: "POST" })
           deps,
           options,
         );
-        const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
         return {
           ok: true as const,
           section: data.section,
@@ -294,7 +296,7 @@ export const pullMozHubSection = createServerFn({ method: "POST" })
         deps,
         options,
       );
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       return {
         ok: true as const,
         section: data.section,
@@ -304,7 +306,7 @@ export const pullMozHubSection = createServerFn({ method: "POST" })
         ...result,
       };
     } catch (error) {
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       return {
         ok: false as const,
         section: data.section,

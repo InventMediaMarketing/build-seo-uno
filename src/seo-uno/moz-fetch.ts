@@ -2,6 +2,7 @@
  * Button-pulled Moz hub fetchers. Cache key stays separate from the
  * JSON-RPC id. Failed calls never cache or increment the ledger.
  */
+import { readMozCachedEntry } from "@/seo-uno/moz-cache-month";
 import {
   MOZ_METHOD_BRAND_AUTHORITY,
   MOZ_METHOD_DISTRIBUTIONS,
@@ -13,7 +14,7 @@ import {
   mozCacheKey,
   mozJsonRpc,
   normalizeMozSiteQuery,
-  utcMonth,
+  cacheMonth,
   type MozCacheEntry,
   type MozCacheKind,
   type MozCacheStore,
@@ -47,10 +48,11 @@ export async function peekMozSection(
   now?: Date,
 ): Promise<MozCacheEntry | null> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth(now ?? new Date());
-  const entry = await store.get(mozCacheKey(kind, query, month));
-  if (entry && entry.month === month) return entry;
-  return null;
+  return readMozCachedEntry(
+    store,
+    (month) => mozCacheKey(kind, query, month),
+    now ?? new Date(),
+  );
 }
 
 export async function fetchMozSiteMetrics(
@@ -66,7 +68,7 @@ export async function fetchMozSiteMetrics(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -104,7 +106,7 @@ export async function fetchMozDistributions(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -142,7 +144,7 @@ export async function fetchMozHistories(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -184,7 +186,7 @@ export async function fetchMozBrandAuthority(
   query: string;
 }> {
   const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,

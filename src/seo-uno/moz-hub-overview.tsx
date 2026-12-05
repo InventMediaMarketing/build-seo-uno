@@ -70,8 +70,7 @@ export function QuotaPanel(props: {
         </p>
       ) : (
         <p className="text-sm opacity-70">
-          {props.quotaError ??
-            "Quota is available after the Moz flag is on and the token is set."}
+          {props.quotaError ?? "Quota appears once Moz is connected."}
         </p>
       )}
       {dataQuota &&
@@ -79,28 +78,15 @@ export function QuotaPanel(props: {
       typeof props.used === "number" &&
       dataQuota.used !== props.used ? (
         <p className="text-sm opacity-70">
-          App ledger ({props.used}) and Moz used ({dataQuota.used}) disagree.
-          The ledger only counts successful paid pulls this app has made.
+          The in-app count ({props.used}) and Moz&apos;s own usage (
+          {dataQuota.used}) can differ if some Moz rows were used outside this
+          app.
         </p>
       ) : null}
-      {props.mozscapeQuota ? (
-        <p className="text-sm opacity-70">
-          Mozscape rows (same pool until proven otherwise):{" "}
-          {props.mozscapeQuota.quota.used ?? "—"} used /{" "}
-          {props.mozscapeQuota.quota.allotted ?? "—"} allotted.
-        </p>
-      ) : null}
+      {props.query ? <p className="text-sm">Site: {props.query}</p> : null}
       <p className="text-sm">
-        Moz index id: {props.index?.index.indexId ?? "—"}. Fetched at{" "}
-        {formatMozTimestamp(props.index?.pulledAt ?? null)}. Moz does not return
-        a last-updated date for the index.
-      </p>
-      <p className="text-sm opacity-70">
-        Flag: {props.flaggedOn ? "on" : "off"} · Token present:{" "}
-        {props.hasToken ? "yes" : "no"} · Connected:{" "}
-        {props.connected ? "yes" : "no"} · Min interval: {props.minIntervalMs}{" "}
-        ms
-        {props.query ? ` · Site: ${props.query}` : ""}
+        Moz index: {props.index?.index.indexId ?? "—"}. Checked at{" "}
+        {formatMozTimestamp(props.index?.pulledAt ?? null)}.
       </p>
       {props.reason && props.reason !== "connected" ? (
         <div className="o-notice" role="status">

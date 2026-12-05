@@ -4,7 +4,7 @@ import {
   getMozConnectionStatus,
   parseMinIntervalMs,
   parseMonthlyRowCap,
-  utcMonth,
+  cacheMonth,
 } from "@/seo-uno/moz";
 import { MOZ_STORE_MISSING, mozStore } from "@/seo-uno/moz-store";
 
@@ -19,7 +19,9 @@ export async function connectionAndUsage() {
   const monthlyRowCap = parseMonthlyRowCap(capRaw);
   const minIntervalMs = parseMinIntervalMs(intervalRaw);
   const store = await mozStore();
-  const rowsUsed = store ? await store.monthRowsUsed(utcMonth(new Date())) : 0;
+  const rowsUsed = store
+    ? await store.monthRowsUsed(cacheMonth(new Date()))
+    : 0;
   const rowsLeft = Math.max(0, monthlyRowCap - rowsUsed);
   return {
     ...status,

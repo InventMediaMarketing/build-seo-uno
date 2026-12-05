@@ -7,6 +7,7 @@ import {
 } from "@/seo-uno/moz";
 import {
   formatMozMetric,
+  formatMozRelevance,
   formatMozTimestamp,
   mozSourceLine,
 } from "@/seo-uno/moz-display";
@@ -71,7 +72,13 @@ function IntentBlock({ metrics }: { metrics: MozKeywordMetrics }) {
   );
 }
 
-function MetricsFields({ metrics }: { metrics: MozKeywordMetrics }) {
+function MetricsFields({
+  metrics,
+  collectedAt,
+}: {
+  metrics: MozKeywordMetrics;
+  collectedAt?: string | null;
+}) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
       <div>
@@ -98,7 +105,7 @@ function MetricsFields({ metrics }: { metrics: MozKeywordMetrics }) {
       </div>
       <div className="col-span-2 sm:col-span-3">
         <dt className="opacity-70">Collected at</dt>
-        <dd>{formatMozTimestamp(metrics.collectedAt)}</dd>
+        <dd>{formatMozTimestamp(collectedAt ?? metrics.collectedAt)}</dd>
       </div>
     </dl>
   );
@@ -194,7 +201,7 @@ export function KeywordSuggestionsPanel(props: {
                   {rows.map((row, index) => (
                     <tr key={`${row.keyword ?? "suggestion"}-${String(index)}`}>
                       <td>{row.keyword ?? "—"}</td>
-                      <td>{formatMozMetric(row.relevance)}</td>
+                      <td>{formatMozRelevance(row.relevance)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -284,10 +291,13 @@ export function KeywordSerpPanel(props: {
             rowsCharged={view.rowsCharged}
           />
           <p className="text-xs opacity-70">
-            SERP collected at {formatMozTimestamp(view.serp.collectedAt)}
+            SERP collected at {formatMozTimestamp(view.pulledAt)}
           </p>
           <h3 className="text-sm font-medium">Keyword metrics on this SERP</h3>
-          <MetricsFields metrics={view.serp.metrics} />
+          <MetricsFields
+            metrics={view.serp.metrics}
+            collectedAt={view.pulledAt}
+          />
           {rows.length === 0 ? (
             <Empty>Moz has no stored SERP results for this keyword.</Empty>
           ) : (

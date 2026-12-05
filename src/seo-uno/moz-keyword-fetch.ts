@@ -9,7 +9,7 @@ import {
   MOZ_ROW_COST,
   mozCacheKey,
   mozJsonRpc,
-  utcMonth,
+  cacheMonth,
   type MozCacheKind,
   type MozCacheStore,
   type MozRunnerDeps,
@@ -19,6 +19,7 @@ import {
   mozKeywordSerpQuery,
 } from "@/seo-uno/moz-keyword-query";
 import type { MozPullOptions } from "@/seo-uno/moz-fetch";
+import { readMozCachedEntry } from "@/seo-uno/moz-cache-month";
 import {
   metricsRowsCharged,
   parseKeywordMetrics,
@@ -35,10 +36,11 @@ export async function peekMozKeywordSection(
   now?: Date,
 ) {
   const target = mozKeywordTarget(keyword);
-  const month = utcMonth(now ?? new Date());
-  const entry = await store.get(mozCacheKey(kind, target, month));
-  if (entry && entry.month === month) return entry;
-  return null;
+  return readMozCachedEntry(
+    store,
+    (month) => mozCacheKey(kind, target, month),
+    now ?? new Date(),
+  );
 }
 
 export async function fetchMozKeywordMetrics(
@@ -54,7 +56,7 @@ export async function fetchMozKeywordMetrics(
   query: string;
 }> {
   const query = mozKeywordTarget(keyword);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,
@@ -94,7 +96,7 @@ export async function fetchMozKeywordSerp(
   query: string;
 }> {
   const query = mozKeywordTarget(keyword);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
+  const month = cacheMonth((deps.now ?? (() => new Date()))());
   const result = await mozJsonRpc(
     {
       token,

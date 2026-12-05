@@ -80,6 +80,12 @@ export function formatMozMetric(value: number | null): string {
   return String(value);
 }
 
+/** Official suggestion relevance is 0–1. Show two decimal places. */
+export function formatMozRelevance(value: number | null): string {
+  if (value === null) return "—";
+  return value.toFixed(2);
+}
+
 export function formatMozTimestamp(iso: string | null | undefined): string {
   if (!iso) return "—";
   const date = new Date(iso);

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireProjectContext } from "@/serverFunctions/middleware";
-import { utcMonth } from "@/seo-uno/moz";
+import { cacheMonth } from "@/seo-uno/moz";
 import {
   fetchMozKeywordMetrics,
   fetchMozKeywordSerp,
@@ -155,7 +155,7 @@ export const pullMozKeywordSection = createServerFn({ method: "POST" })
           deps,
           options,
         );
-        const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
         return {
           ok: true as const,
           section: data.section,
@@ -177,7 +177,7 @@ export const pullMozKeywordSection = createServerFn({ method: "POST" })
           deps,
           options,
         );
-        const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
         const ledger = {
           ...pub,
           rowsUsed,
@@ -210,7 +210,7 @@ export const pullMozKeywordSection = createServerFn({ method: "POST" })
         deps,
         options,
       );
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       return {
         ok: true as const,
         section: data.section,
@@ -225,7 +225,7 @@ export const pullMozKeywordSection = createServerFn({ method: "POST" })
         },
       };
     } catch (error) {
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       return {
         ok: false as const,
         section: data.section,
@@ -264,7 +264,7 @@ export const lookupMozSuggestionJob = createServerFn({ method: "POST" })
         data.asyncId,
         runner(conn),
       );
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       const ledger = {
         ...pub,
         rowsUsed,
@@ -291,7 +291,7 @@ export const lookupMozSuggestionJob = createServerFn({ method: "POST" })
         asyncId: result.asyncId,
       };
     } catch (error) {
-      const rowsUsed = await conn.store.monthRowsUsed(utcMonth(new Date()));
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
       return {
         ok: false as const,
         section: "suggestions" as const,

@@ -166,7 +166,7 @@ export function MozBacklinksSection({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-[length:var(--o-gap)]">
       <header className="flex flex-col gap-1">
         <h2 className="text-lg font-medium">Moz backlinks</h2>
         <p className="text-sm opacity-70">

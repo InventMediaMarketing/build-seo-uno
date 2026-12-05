@@ -10,6 +10,7 @@ import {
   mozPullButtonLabel,
   mozSourceLine,
   shouldAutoPullMozSection,
+  formatMozRelevance,
 } from "./moz-display";
 
 describe("moz pull button cost labels", () => {
@@ -260,5 +261,36 @@ it("the keyword research page peeks and mutates; it does not auto-run paid lists
   expect(route.indexOf("<KeywordResearchPage")).toBeGreaterThan(-1);
   expect(route.indexOf("<KeywordResearchPage")).toBeLessThan(
     route.indexOf("after={"),
+  );
+});
+
+it("rounds official 0-1 suggestion relevance to two decimal places", () => {
+  expect(formatMozRelevance(0.8771837395389137)).toBe("0.88");
+  expect(formatMozRelevance(1)).toBe("1.00");
+  expect(formatMozRelevance(0.008752803745984278)).toBe("0.01");
+  expect(formatMozRelevance(null)).toBe("—");
+});
+
+it("the keyword SERP collected-at field uses the cache pulled_at", () => {
+  const panels = readFileSync("src/seo-uno/moz-keyword-panels.tsx", "utf8");
+  expect(panels).toContain("collectedAt={view.pulledAt}");
+  expect(panels).toContain("formatMozTimestamp(view.pulledAt)");
+  expect(panels).toContain("formatMozRelevance(row.relevance)");
+});
+
+it("does not show flag or token jargon on the Moz hub", () => {
+  const source = readFileSync("src/seo-uno/moz-hub-overview.tsx", "utf8");
+  expect(source).not.toContain("Flag:");
+  expect(source).not.toContain("Token present");
+  expect(source).not.toContain("Min interval");
+  expect(source).not.toContain("Mozscape rows");
+  expect(source).not.toContain("flag is on and the token is set");
+});
+
+it("the Moz backlinks block uses the page section gap token", () => {
+  const section = readFileSync("src/seo-uno/moz-backlinks-section.tsx", "utf8");
+  expect(section).toContain("gap-[length:var(--o-gap)]");
+  expect(section).not.toContain(
+    "This is the existing Backlinks search section",
   );
 });
