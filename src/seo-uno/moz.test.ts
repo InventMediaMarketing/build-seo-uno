@@ -19,6 +19,8 @@ import {
   parseMinIntervalMs,
   parseMonthlyRowCap,
   parseSiteMetrics,
+  MOZ_JSONRPC_ID_PATTERN,
+  createMozJsonRpcId,
 } from "./moz";
 
 const now = () => new Date("2026-12-04T22:40:00.000Z");
@@ -106,6 +108,11 @@ describe("mozJsonRpc cache, cap and throttle", () => {
       throw new Error("expected JSON-RPC body");
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
+    expect(body).toHaveProperty("id");
+    const rpcId = (body as { id: unknown }).id;
+    expect(typeof rpcId).toBe("string");
+    expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
+    expect(rpcId).not.toBe(siteKey);
     expect(first.fromCache).toBe(false);
     expect(first.rowsCharged).toBe(1);
     expect(second.fromCache).toBe(true);
@@ -256,5 +263,82 @@ describe("fetchMozSiteMetrics", () => {
       throw new Error("expected JSON-RPC body");
     }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
+    const rpcId = (body as { id: unknown }).id;
+    expect(typeof rpcId).toBe("string");
+    expect(rpcId).toMatch(MOZ_JSONRPC_ID_PATTERN);
+    expect(rpcId).not.toBe(
+      mozCacheKey("site", "https://thankfulvibe.com/", month),
+    );
+  });
+});
+
+describe("Moz JSON-RPC request id and failed-call accounting", () => {
+  function siteRequest() {
+    return {
+      token: "token",
+      method: MOZ_METHOD_SITE_METRICS,
+      params: {
+        data: {
+          site_query: { query: "https://thankfulvibe.com/", scope: "domain" },
+        },
+      },
+      rowsCharged: MOZ_ROW_COST.siteMetrics,
+      cacheKey: siteKey,
+    };
+  }
+
+  it("creates request ids that match Moz's required pattern and are not cache keys", () => {
+    const id = createMozJsonRpcId();
+    expect(id).toMatch(MOZ_JSONRPC_ID_PATTERN);
+    expect(id).not.toBe(siteKey);
+    expect(siteKey).not.toMatch(MOZ_JSONRPC_ID_PATTERN);
+  });
+
+  it("does not write the cache or increment the counter on HTTP 400", async () => {
+    const store = memoryMozStore();
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          code: -32654,
+          message: "Request ID must be [A-Za-z0-9-].",
+        }),
+        { status: 400 },
+      );
+    });
+    await expect(
+      mozJsonRpc(siteRequest(), {
+        fetch: fetchFn,
+        store,
+        throttle: { lastRequestAtMs: null },
+        now,
+        cap: 2500,
+      }),
+    ).rejects.toThrow(/Moz HTTP 400/);
+    expect(await store.get(siteKey)).toBeNull();
+    expect(store.monthRowsUsed(month)).toBe(0);
+    expect(store.entries).toHaveLength(0);
+  });
+
+  it("does not write the cache or increment the counter on a JSON-RPC error body", async () => {
+    const store = memoryMozStore();
+    const fetchFn = vi.fn(async () =>
+      jsonOk({
+        jsonrpc: "2.0",
+        id: "00000000-0000-0000-0000-000000000000",
+        error: { code: -32654, message: "Request ID must be [A-Za-z0-9-]." },
+      }),
+    );
+    await expect(
+      mozJsonRpc(siteRequest(), {
+        fetch: fetchFn,
+        store,
+        throttle: { lastRequestAtMs: null },
+        now,
+        cap: 2500,
+      }),
+    ).rejects.toThrow(/Moz JSON-RPC error -32654/);
+    expect(await store.get(siteKey)).toBeNull();
+    expect(store.monthRowsUsed(month)).toBe(0);
+    expect(store.entries).toHaveLength(0);
   });
 });

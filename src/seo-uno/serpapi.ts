@@ -57,6 +57,7 @@ export type OrganicRow = {
   position: number | null;
   title: string | null;
   link: string | null;
+  displayedLink: string | null;
   snippet: string | null;
   source: typeof SERPAPI_SOURCE;
   provider: typeof SERPAPI_PROVIDER;

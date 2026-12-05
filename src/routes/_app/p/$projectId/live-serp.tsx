@@ -11,6 +11,12 @@ import {
   type SerpApiEngine,
   type SerpApiResult,
 } from "@/seo-uno/serpapi";
+import {
+  displayUrlForSerpLink,
+  formatOrganicRow,
+  serpApiUsageView,
+  shouldShowSerpApiEmptyHint,
+} from "@/seo-uno/serpapi-display";
 
 export const Route = createFileRoute("/_app/p/$projectId/live-serp")({
   head: () => pageHead("Live SERP check"),
@@ -20,6 +26,30 @@ export const Route = createFileRoute("/_app/p/$projectId/live-serp")({
 function readFormString(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
+}
+
+function OrganicResultRow({
+  row,
+}: {
+  row: Extract<SerpApiResult["rows"][number], { kind: "organic" }>;
+}) {
+  const view = formatOrganicRow(row);
+  return (
+    <>
+      {view.rankLabel ? `${view.rankLabel} ` : ""}
+      {view.title || "—"}
+      {view.href ? (
+        <>
+          {" "}
+          <a href={view.href} rel="noreferrer" target="_blank">
+            {view.displayUrl ?? view.href}
+          </a>
+        </>
+      ) : view.displayUrl ? (
+        <> {view.displayUrl}</>
+      ) : null}
+    </>
+  );
 }
 
 function LiveSerpPage() {
@@ -35,8 +65,27 @@ function LiveSerpPage() {
       query: string;
       location: string;
     }) => runLiveSerpCheck({ data: { projectId, ...input } }),
+    onSuccess: () => {
+      void status.refetch();
+    },
   });
   const result: SerpApiResult | undefined = check.data;
+  const usage = serpApiUsageView(
+    data
+      ? {
+          searchesUsed: data.searchesUsed,
+          searchesLeft: data.searchesLeft,
+          monthlyCap: data.monthlyCap,
+        }
+      : undefined,
+    result
+      ? {
+          searchesUsed: result.searchesUsed,
+          searchesLeft: result.searchesLeft,
+          monthlyCap: result.monthlyCap,
+        }
+      : undefined,
+  );
 
   function onCheck(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,17 +126,24 @@ function LiveSerpPage() {
         <>
           <section className="o-panel o-thick flex flex-col gap-2 p-4">
             <p className="text-xs opacity-70" data-testid="serpapi-provenance">
-              Source: {data.source} · Provider: {data.provider} · Pulled at: —
-              (no live pull)
+              Source: {(result ?? data).source} · Provider:{" "}
+              {(result ?? data).provider} · Pulled at: {result?.pulledAt ?? "—"}
+              {result?.fromCache
+                ? " · from cache"
+                : result
+                  ? ""
+                  : " (no live pull)"}
             </p>
             <div className="o-notice" role="status">
-              <span>{data.reason}</span>
+              <span>{result?.reason ?? data.reason}</span>
             </div>
-            <p className="text-sm opacity-70">
+            <p className="text-sm opacity-70" data-testid="serpapi-usage">
               Flag: {data.flaggedOn ? "on" : "off"} · Key present:{" "}
               {data.hasKey ? "yes" : "no"} · Connected:{" "}
-              {data.connected ? "yes" : "no"} · Monthly cap: {data.monthlyCap} ·
-              Used: {data.searchesUsed} · Searches left: {data.searchesLeft}
+              {data.connected ? "yes" : "no"} · Monthly cap:{" "}
+              {usage?.monthlyCap ?? data.monthlyCap} · Used:{" "}
+              {usage?.searchesUsed ?? data.searchesUsed} · Searches left:{" "}
+              {usage?.searchesLeft ?? data.searchesLeft}
             </p>
           </section>
           <section className="o-panel o-thick flex flex-col gap-3 p-4">
@@ -142,11 +198,16 @@ function LiveSerpPage() {
           </section>
           <section className="o-panel o-thick flex flex-col gap-2 p-4">
             <h2 className="text-base font-medium">Results</h2>
-            <p className="text-sm opacity-70">
-              Mocked / not-connected: no rows. A live or cached result will list
-              competitor rankings, SERP features, and shopping engine rows, each
-              with source, provider and pulled_at.
-            </p>
+            {shouldShowSerpApiEmptyHint(result) ? (
+              <p
+                className="text-sm opacity-70"
+                data-testid="serpapi-empty-hint"
+              >
+                Mocked / not-connected: no rows. A live or cached result will
+                list competitor rankings, SERP features, and shopping engine
+                rows, each with source, provider and pulled_at.
+              </p>
+            ) : null}
             {result ? (
               <>
                 <p className="text-xs opacity-70">
@@ -163,8 +224,43 @@ function LiveSerpPage() {
                   <ul className="flex flex-col gap-2 text-sm">
                     {result.rows.map((row, index) => (
                       <li key={`${row.kind}-${index}`}>
-                        {row.kind} · {row.kind === "feature" ? row.feature : ""}
-                        {row.title ? ` · ${row.title}` : ""} · {row.pulledAt}
+                        {row.kind === "organic" ? (
+                          <OrganicResultRow row={row} />
+                        ) : row.kind === "feature" ? (
+                          <>
+                            feature · {row.feature}
+                            {row.title ? ` · ${row.title}` : ""}
+                            {row.link ? (
+                              <>
+                                {" "}
+                                <a
+                                  href={row.link}
+                                  rel="noreferrer"
+                                  target="_blank"
+                                >
+                                  {displayUrlForSerpLink(row.link, null)}
+                                </a>
+                              </>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            {row.kind}
+                            {row.title ? ` · ${row.title}` : ""}
+                            {row.link ? (
+                              <>
+                                {" "}
+                                <a
+                                  href={row.link}
+                                  rel="noreferrer"
+                                  target="_blank"
+                                >
+                                  {displayUrlForSerpLink(row.link, null)}
+                                </a>
+                              </>
+                            ) : null}
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

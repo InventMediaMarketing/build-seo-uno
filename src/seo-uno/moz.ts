@@ -179,6 +179,29 @@ export type MozRunnerDeps = {
   minIntervalMs?: number;
 };
 
+/** Moz JSON-RPC request ids must match this; cache keys (URLs) do not. */
+export const MOZ_JSONRPC_ID_PATTERN = /^[A-Za-z0-9-]{24,}$/;
+
+/** A fresh request id. Never reuse the cache/dedupe key as the JSON-RPC id. */
+export function createMozJsonRpcId(): string {
+  return crypto.randomUUID();
+}
+
+function jsonRpcError(
+  payload: unknown,
+): { code: string; message: string } | null {
+  if (!isRecord(payload) || !isRecord(payload.error)) return null;
+  const code = payload.error.code;
+  const message = payload.error.message;
+  return {
+    code: code === undefined || code === null ? "unknown" : String(code),
+    message:
+      typeof message === "string" && message.trim()
+        ? message.slice(0, 300)
+        : "JSON-RPC error",
+  };
+}
+
 /**
  * Low-level JSON-RPC call used only when the flag is on, a token is present,
  * the monthly cache misses, and the cap allows it. Tests must inject `fetch`.
@@ -219,9 +242,11 @@ export async function mozJsonRpc(
     const wait = minIntervalMs - (nowMs - last);
     await (deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(wait);
   }
+  // Moz requires id to match ^[A-Za-z0-9-]{24,}$. The monthly cache key
+  // (which includes the URL) is not a valid request id — keep them separate.
   const body = {
     jsonrpc: "2.0",
-    id: cacheKey,
+    id: createMozJsonRpcId(),
     method,
     params,
   };
@@ -244,6 +269,12 @@ export async function mozJsonRpc(
   }
   if (!response.ok) {
     throw new Error(`Moz HTTP ${response.status}: ${text.slice(0, 300)}`);
+  }
+  // A JSON-RPC error (even on HTTP 200) is a failed call: do not write the
+  // monthly cache or increment the row counter.
+  const rpcError = jsonRpcError(payload);
+  if (rpcError) {
+    throw new Error(`Moz JSON-RPC error ${rpcError.code}: ${rpcError.message}`);
   }
   const pulledAt = pulledAtDate.toISOString();
   await deps.store.set({

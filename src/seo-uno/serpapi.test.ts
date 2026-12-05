@@ -95,6 +95,28 @@ describe("parseGoogleRows", () => {
     }
     expect(parseGoogleRows({}, pulledAt)).toEqual([]);
     expect(parseGoogleRows(null, pulledAt)).toEqual([]);
+    const organic = parseGoogleRows(
+      {
+        organic_results: [
+          {
+            position: "3",
+            title: "Thankful Vibe shirts",
+            link: "https://thankfulvibe.com/collections/all",
+            displayed_link: "https://thankfulvibe.com › collections",
+            snippet: "Shop tees",
+          },
+        ],
+      },
+      pulledAt,
+    );
+    expect(organic[0]).toMatchObject({
+      kind: "organic",
+      position: 3,
+      title: "Thankful Vibe shirts",
+      link: "https://thankfulvibe.com/collections/all",
+      displayedLink: "https://thankfulvibe.com › collections",
+      snippet: "Shop tees",
+    });
   });
 });
 
