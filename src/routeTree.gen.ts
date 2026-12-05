@@ -62,6 +62,7 @@ import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projec
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdKeywordsEverywhereRouteImport } from './routes/_app/p/$projectId/keywords-everywhere'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
+import { Route as AppPProjectIdMozRouteImport } from './routes/_app/p/$projectId/moz'
 import { Route as AppPProjectIdPagespeedRouteImport } from './routes/_app/p/$projectId/pagespeed'
 import { Route as AppPProjectIdPromptExplorerRouteImport } from './routes/_app/p/$projectId/prompt-explorer'
 import { Route as AppPProjectIdRankTrackingRouteImport } from './routes/_app/p/$projectId/rank-tracking'
@@ -359,6 +360,11 @@ const AppPProjectIdLocalSeoRoute = AppPProjectIdLocalSeoRouteImport.update({
   path: '/local-seo',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdMozRoute = AppPProjectIdMozRouteImport.update({
+  id: '/moz',
+  path: '/moz',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdPagespeedRoute = AppPProjectIdPagespeedRouteImport.update({
   id: '/pagespeed',
   path: '/pagespeed',
@@ -558,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
+  '/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
@@ -632,6 +639,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
+  '/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/p/$projectId/sam': typeof AppPProjectIdSamRoute
@@ -712,6 +720,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/keywords-everywhere': typeof AppPProjectIdKeywordsEverywhereRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
+  '/_app/p/$projectId/moz': typeof AppPProjectIdMozRoute
   '/_app/p/$projectId/pagespeed': typeof AppPProjectIdPagespeedRoute
   '/_app/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/_app/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
@@ -792,6 +801,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
     | '/p/$projectId/local-seo'
+    | '/p/$projectId/moz'
     | '/p/$projectId/pagespeed'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/rank-tracking'
@@ -866,6 +876,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/domain'
     | '/p/$projectId/keywords'
     | '/p/$projectId/keywords-everywhere'
+    | '/p/$projectId/moz'
     | '/p/$projectId/pagespeed'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/sam'
@@ -945,6 +956,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/keywords-everywhere'
     | '/_app/p/$projectId/local-seo'
+    | '/_app/p/$projectId/moz'
     | '/_app/p/$projectId/pagespeed'
     | '/_app/p/$projectId/prompt-explorer'
     | '/_app/p/$projectId/rank-tracking'
@@ -1380,6 +1392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdLocalSeoRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/moz': {
+      id: '/_app/p/$projectId/moz'
+      path: '/moz'
+      fullPath: '/p/$projectId/moz'
+      preLoaderRoute: typeof AppPProjectIdMozRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/pagespeed': {
       id: '/_app/p/$projectId/pagespeed'
       path: '/pagespeed'
@@ -1659,6 +1678,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdKeywordsEverywhereRoute: typeof AppPProjectIdKeywordsEverywhereRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
+  AppPProjectIdMozRoute: typeof AppPProjectIdMozRoute
   AppPProjectIdPagespeedRoute: typeof AppPProjectIdPagespeedRoute
   AppPProjectIdPromptExplorerRoute: typeof AppPProjectIdPromptExplorerRoute
   AppPProjectIdRankTrackingRoute: typeof AppPProjectIdRankTrackingRouteWithChildren
@@ -1684,6 +1704,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdKeywordsEverywhereRoute: AppPProjectIdKeywordsEverywhereRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
+  AppPProjectIdMozRoute: AppPProjectIdMozRoute,
   AppPProjectIdPagespeedRoute: AppPProjectIdPagespeedRoute,
   AppPProjectIdPromptExplorerRoute: AppPProjectIdPromptExplorerRoute,
   AppPProjectIdRankTrackingRoute: AppPProjectIdRankTrackingRouteWithChildren,
