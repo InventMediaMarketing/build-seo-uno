@@ -147,9 +147,7 @@ export function Sidebar({
 
   return (
     <UiSidebar variant="inset" collapsible="icon" className="md:!p-0">
-      <SidebarHeader
-        className="gap-0 px-3 pb-1 pt-0 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0"
-      >
+      <SidebarHeader className="gap-0 px-3 pb-1 pt-0 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         {everyApp ? <EveryAppLink /> : null}
         <Link
           to="/"
