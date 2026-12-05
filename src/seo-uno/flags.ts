@@ -25,12 +25,6 @@ export function isBingIndexNowEnabled(
 ): boolean {
   return isExplicitOn(value);
 }
-
-/** Moz feed. Default OFF until MOZ_API_TOKEN exists and this flag is on. */
-export function isMozEnabled(value: string | undefined | null): boolean {
-  return isExplicitOn(value);
-}
-
 /** The exact user-facing state for DataForSEO-backed features with no key. */
 export const DATAFORSEO_NOT_CONNECTED_MESSAGE =
   "not connected: no DataForSEO key";
