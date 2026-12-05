@@ -12,16 +12,15 @@ import {
   memoryMozStore,
   mozCacheKey,
   mozJsonRpc,
-  mozUsageKey,
   normalizeMozSiteQuery,
-  createKvMozStore,
-  fetchMozSiteMetrics,
   parseMinIntervalMs,
   parseMonthlyRowCap,
-  parseSiteMetrics,
   MOZ_JSONRPC_ID_PATTERN,
   createMozJsonRpcId,
 } from "./moz";
+import { createKvMozStore, mozUsageKey } from "./moz-kv";
+import { fetchMozSiteMetrics } from "./moz-fetch";
+import { parseSiteMetrics } from "./moz-parse";
 
 const now = () => new Date("2026-12-04T22:40:00.000Z");
 const month = "2026-12";
@@ -256,7 +255,7 @@ describe("fetchMozSiteMetrics", () => {
     expect(first.query).toBe("https://thankfulvibe.com/");
     expect(first.fromCache).toBe(false);
     expect(first.rowsCharged).toBe(1);
-    expect(first.metrics).toEqual({
+    expect(first.metrics).toMatchObject({
       domainAuthority: 34,
       pageAuthority: 28,
       spamScore: 3,

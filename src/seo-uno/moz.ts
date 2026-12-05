@@ -8,17 +8,15 @@
  * the default not-connected path.
  *
  * Config vars, read at runtime (bad or missing values fall back):
- *   MOZ_MONTHLY_ROW_CAP, default "45"
+ *   MOZ_MONTHLY_ROW_CAP, default "45" (production sets 2500; stay at or below 2500)
  *   MOZ_MIN_INTERVAL_MS, default "10000"
- * Raise the cap if the Moz plan allows it. Monthly cache stays: never
- * re-pull the same URL or keyword within a calendar month (UTC).
- * Endpoints, in order:
- *   1. data.site.metrics.fetch (DA, PA, spam score) — 1 row
- *   2. data.site.metrics.brand.authority.fetch — 1 row
- *   3. data.keyword.metrics.fetch (include_intent: false) — 4 rows
+ * Hub sections are button-pulled. Cache by UTC month (document the gap vs
+ * Moz's period_reset at 3:00 AM ET on the 1st). Failed calls never cache
+ * or increment the ledger. JSON-RPC id is a random UUID, never the cache key.
  */
 
 import { isMozEnabled } from "@/seo-uno/flags";
+import { MOZ_HISTORY_SERIES } from "@/seo-uno/moz-parse";
 
 export const MOZ_PROVIDER = "Moz";
 export const MOZ_SOURCE = "Moz API JSON-RPC https://api.moz.com/jsonrpc";
@@ -27,24 +25,29 @@ export const MOZ_MONTHLY_ROW_CAP_DEFAULT = 45;
 export const MOZ_MIN_INTERVAL_MS_DEFAULT = 10_000;
 
 export const MOZ_METHOD_SITE_METRICS = "data.site.metrics.fetch";
+export const MOZ_METHOD_DISTRIBUTIONS = "data.site.metrics.distributions.fetch";
+export const MOZ_METHOD_HISTORIES = "data.site.metrics.histories.fetch";
 export const MOZ_METHOD_BRAND_AUTHORITY =
   "data.site.metrics.brand.authority.fetch";
 export const MOZ_METHOD_KEYWORD_METRICS = "data.keyword.metrics.fetch";
+export const MOZ_METHOD_QUOTA = "quota.lookup";
+export const MOZ_METHOD_INDEX = "metadata.index.fetch";
+
+export const MOZ_QUOTA_PATH_DATA = "api.limits.data.rows";
+export const MOZ_QUOTA_PATH_MOZSCAPE = "api.limits.mozscape.rows";
 
 export const MOZ_ROW_COST = {
   siteMetrics: 1,
+  distributions: 1,
+  history: MOZ_HISTORY_SERIES.length,
   brandAuthority: 1,
   keywordMetrics: 4,
+  quota: 0,
+  index: 0,
 } as const;
 
 export const MOZ_NOT_CONNECTED_FLAG_OFF =
   "flagged off: SEO_UNO_MOZ_ENABLED is not on, and MOZ_API_TOKEN is unset. No Moz calls are made. Roman will set the token from a secret card later.";
-
-export type MozSiteMetrics = {
-  domainAuthority: number | null;
-  pageAuthority: number | null;
-  spamScore: number | null;
-};
 
 export type MozCacheEntry = {
   key: string;
@@ -68,8 +71,15 @@ export function utcMonth(now: Date): string {
   return now.toISOString().slice(0, 7);
 }
 
+export type MozCacheKind =
+  | "site"
+  | "distributions"
+  | "history"
+  | "brand"
+  | "keyword";
+
 export function mozCacheKey(
-  kind: "site" | "brand" | "keyword",
+  kind: MozCacheKind,
   target: string,
   month: string,
 ): string {
@@ -134,31 +144,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function toNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  return null;
-}
-
-export function parseSiteMetrics(payload: unknown): MozSiteMetrics {
-  const result = isRecord(payload) ? payload.result : payload;
-  const metrics =
-    isRecord(result) && isRecord(result.site_metrics)
-      ? result.site_metrics
-      : isRecord(result)
-        ? result
-        : {};
-  return {
-    domainAuthority:
-      toNumber(metrics.domain_authority) ??
-      toNumber(metrics.domain_authority_score),
-    pageAuthority:
-      toNumber(metrics.page_authority) ??
-      toNumber(metrics.page_authority_score),
-    spamScore:
-      toNumber(metrics.spam_score) ?? toNumber(metrics.spam_score_score),
-  };
-}
-
 type MozFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type MozRequest = {
@@ -166,7 +151,9 @@ export type MozRequest = {
   method: string;
   params: unknown;
   rowsCharged: number;
-  cacheKey: string;
+  cacheKey: string | null;
+  force?: boolean;
+  actualRowsCharged?: (payload: unknown) => number;
 };
 
 export type MozRunnerDeps = {
@@ -218,22 +205,24 @@ export async function mozJsonRpc(
   payload: unknown;
   rowsCharged: number;
 }> {
-  const { token, method, params, rowsCharged, cacheKey } = request;
+  const { token, method, params, rowsCharged, cacheKey, force } = request;
   const now = deps.now ?? (() => new Date());
   const pulledAtDate = now();
   const month = utcMonth(pulledAtDate);
-  const cached = await deps.store.get(cacheKey);
-  if (cached && cached.month === month) {
-    return {
-      fromCache: true,
-      pulledAt: cached.pulledAt,
-      payload: cached.payload,
-      rowsCharged: 0,
-    };
+  if (!force && cacheKey) {
+    const cached = await deps.store.get(cacheKey);
+    if (cached && cached.month === month) {
+      return {
+        fromCache: true,
+        pulledAt: cached.pulledAt,
+        payload: cached.payload,
+        rowsCharged: 0,
+      };
+    }
   }
   const used = await deps.store.monthRowsUsed(month);
   const cap = deps.cap ?? MOZ_MONTHLY_ROW_CAP_DEFAULT;
-  if (used + rowsCharged > cap) {
+  if (rowsCharged > 0 && used + rowsCharged > cap) {
     throw new Error(
       `Moz monthly row cap reached (${used} used, ${rowsCharged} requested, cap ${cap}).`,
     );
@@ -241,7 +230,13 @@ export async function mozJsonRpc(
   const last = deps.throttle.lastRequestAtMs;
   const nowMs = pulledAtDate.getTime();
   const minIntervalMs = deps.minIntervalMs ?? MOZ_MIN_INTERVAL_MS_DEFAULT;
-  if (last !== null && minIntervalMs > 0 && nowMs - last < minIntervalMs) {
+  // Paid calls only: free quota/metadata lookups may run on page load.
+  if (
+    rowsCharged > 0 &&
+    last !== null &&
+    minIntervalMs > 0 &&
+    nowMs - last < minIntervalMs
+  ) {
     const wait = minIntervalMs - (nowMs - last);
     await (deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(wait);
   }
@@ -262,7 +257,11 @@ export async function mozJsonRpc(
     },
     body: JSON.stringify(body),
   });
-  deps.throttle.lastRequestAtMs = (deps.now ?? (() => new Date()))().getTime();
+  if (rowsCharged > 0) {
+    deps.throttle.lastRequestAtMs = (
+      deps.now ?? (() => new Date())
+    )().getTime();
+  }
   const text = await response.text();
   let payload: unknown;
   try {
@@ -280,18 +279,24 @@ export async function mozJsonRpc(
     throw new Error(`Moz JSON-RPC error ${rpcError.code}: ${rpcError.message}`);
   }
   const pulledAt = pulledAtDate.toISOString();
-  await deps.store.set({
-    key: cacheKey,
-    month,
-    pulledAt,
-    rowsCharged,
-    payload,
-  });
-  return { fromCache: false, pulledAt, payload, rowsCharged };
+  const charged = request.actualRowsCharged
+    ? request.actualRowsCharged(payload)
+    : rowsCharged;
+  if (cacheKey) {
+    await deps.store.set({
+      key: cacheKey,
+      month,
+      pulledAt,
+      rowsCharged: charged,
+      payload,
+    });
+  }
+  return { fromCache: false, pulledAt, payload, rowsCharged: charged };
 }
 
 export function memoryMozStore(): MozCacheStore & { entries: MozCacheEntry[] } {
   const entries: MozCacheEntry[] = [];
+  const used = new Map<string, number>();
   return {
     entries,
     get(key) {
@@ -301,11 +306,12 @@ export function memoryMozStore(): MozCacheStore & { entries: MozCacheEntry[] } {
       const i = entries.findIndex((e) => e.key === entry.key);
       if (i >= 0) entries[i] = entry;
       else entries.push(entry);
+      if (entry.rowsCharged > 0) {
+        used.set(entry.month, (used.get(entry.month) ?? 0) + entry.rowsCharged);
+      }
     },
     monthRowsUsed(month) {
-      return entries
-        .filter((e) => e.month === month)
-        .reduce((sum, e) => sum + e.rowsCharged, 0);
+      return used.get(month) ?? 0;
     },
   };
 }
@@ -323,100 +329,4 @@ export function normalizeMozSiteQuery(raw: string): string {
   } catch {
     return trimmed.toLowerCase();
   }
-}
-
-export function mozUsageKey(month: string): string {
-  return `moz:usage:${month}`;
-}
-
-export type MozKvBinding = {
-  get(key: string): Promise<string | null> | string | null;
-  put(key: string, value: string): Promise<void> | void;
-};
-
-function parseCacheEntry(value: unknown): MozCacheEntry | null {
-  if (!isRecord(value)) return null;
-  if (typeof value.key !== "string" || typeof value.month !== "string") {
-    return null;
-  }
-  if (
-    typeof value.pulledAt !== "string" ||
-    typeof value.rowsCharged !== "number"
-  ) {
-    return null;
-  }
-  return {
-    key: value.key,
-    month: value.month,
-    pulledAt: value.pulledAt,
-    rowsCharged: value.rowsCharged,
-    payload: value.payload,
-  };
-}
-
-/** Production KV-backed cache and monthly row counter. */
-export function createKvMozStore(kv: MozKvBinding): MozCacheStore {
-  return {
-    async get(key) {
-      const raw = await kv.get(key);
-      if (!raw) return null;
-      try {
-        return parseCacheEntry(JSON.parse(raw));
-      } catch {
-        return null;
-      }
-    },
-    async set(entry) {
-      await kv.put(entry.key, JSON.stringify(entry));
-      if (entry.rowsCharged > 0) {
-        const used = await this.monthRowsUsed(entry.month);
-        await kv.put(
-          mozUsageKey(entry.month),
-          String(used + entry.rowsCharged),
-        );
-      }
-    },
-    async monthRowsUsed(month) {
-      const raw = await kv.get(mozUsageKey(month));
-      if (!raw?.trim()) return 0;
-      const n = Number(raw);
-      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
-    },
-  };
-}
-
-export async function fetchMozSiteMetrics(
-  siteQuery: string,
-  token: string,
-  deps: MozRunnerDeps,
-): Promise<{
-  fromCache: boolean;
-  pulledAt: string;
-  rowsCharged: number;
-  metrics: MozSiteMetrics;
-  query: string;
-}> {
-  const query = normalizeMozSiteQuery(siteQuery);
-  const month = utcMonth((deps.now ?? (() => new Date()))());
-  const result = await mozJsonRpc(
-    {
-      token,
-      method: MOZ_METHOD_SITE_METRICS,
-      params: {
-        data: {
-          site_query: { query, scope: "domain" },
-        },
-      },
-      rowsCharged: MOZ_ROW_COST.siteMetrics,
-      cacheKey: mozCacheKey("site", query, month),
-    },
-    deps,
-  );
-  return {
-    fromCache: result.fromCache,
-    pulledAt: result.pulledAt,
-    rowsCharged: result.rowsCharged,
-    metrics: parseSiteMetrics(result.payload),
-    query,
-  };
 }

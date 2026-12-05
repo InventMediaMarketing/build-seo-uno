@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fetchKeywordsEverywhere } from "@/seo-uno/keywords-everywhere";
-import { fetchMozSiteMetrics, memoryMozStore } from "@/seo-uno/moz";
+import { memoryMozStore } from "@/seo-uno/moz";
+import { fetchMozSiteMetrics } from "@/seo-uno/moz-fetch";
 import { fetchPagespeed } from "@/seo-uno/pagespeed";
 import { runSerpApiSearch, type SerpApiKvStore } from "@/seo-uno/serpapi";
 
