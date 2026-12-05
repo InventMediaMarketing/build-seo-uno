@@ -17,6 +17,9 @@
   "vars": {
     "AUTH_MODE": "cloudflare_access",
     "DATABASE_PROVIDER": "d1",
+    // seo.uno fork: default-on daily DataForSEO spend cap (USD, UTC day).
+    // "off" / "0" / "unlimited" disables it. Not a secret.
+    "DATAFORSEO_DAILY_CAP_USD": "2",
   },
   "d1_databases": [
     {

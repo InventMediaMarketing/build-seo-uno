@@ -3,6 +3,11 @@ import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
+import {
+  assertLiveDataforseoDailyCap,
+  DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD,
+  recordLiveDataforseoSpend,
+} from "@/seo-uno/dataforseo-daily-cap";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
 import {
@@ -238,6 +243,8 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   body: unknown,
   options: DataforseoRequestOptions,
 ): Promise<DataforseoResponseLike<TTask> | null> {
+  // seo.uno fork: refuse live (non-sandbox) calls once the UTC daily cap is reached.
+  await assertLiveDataforseoDailyCap(options.baseUrl);
   const doFetch = createAuthenticatedFetch(
     options.classify,
     options.maxServerErrorRetries,
@@ -264,6 +271,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
   const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
   warnIfUpstreamResponseFailed(parsed, path);
+  await recordLiveDataforseoSpend(parsed, options.baseUrl);
   return parsed;
 }
 
@@ -291,21 +299,31 @@ export function dataforseoPost<
  * gates its multi-MB body reads behind a parse lock in the audit worker, and
  * passes its own `signal` so the timeout can be cleared once headers arrive.
  */
-export function dataforseoPostResponse(
+export async function dataforseoPostResponse(
   path: string,
   tasks: unknown[],
   options: DataforseoRequestOptions & { signal?: AbortSignal } = {},
 ): Promise<Response> {
+  // seo.uno fork: same daily cap as requestDataforseo. The body is not read
+  // here (Lighthouse), so spend is recorded as a conservative live estimate.
+  await assertLiveDataforseoDailyCap(API_BASE);
   const doFetch = createAuthenticatedFetch(
     options.classify,
     options.maxServerErrorRetries,
   );
-  return doFetch(`${API_BASE}${path}`, {
+  const response = await doFetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify(tasks),
     signal: options.signal,
   });
+  if (response.ok) {
+    await recordLiveDataforseoSpend(
+      { cost: DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD },
+      API_BASE,
+    );
+  }
+  return response;
 }
 
 /** GET a DataForSEO endpoint (task_get collection, appendix/locations data). */
