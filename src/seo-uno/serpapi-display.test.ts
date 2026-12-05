@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   displayUrlForSerpLink,
   formatOrganicRow,
+  serpApiEmptyHintCopy,
+  serpApiFormHint,
+  serpApiHeaderCopy,
   serpApiUsageView,
   shouldShowSerpApiEmptyHint,
 } from "@/seo-uno/serpapi-display";
@@ -85,7 +88,49 @@ describe("live-serp page wiring", () => {
     expect(source).toContain("status.refetch()");
     expect(source).toContain("serpApiUsageView");
     expect(source).toContain("shouldShowSerpApiEmptyHint");
+    expect(source).toContain("serpApiHeaderCopy");
+    expect(source).toContain("serpApiFormHint");
+    expect(source).toContain("serpApiEmptyHintCopy");
     expect(source).toContain("formatOrganicRow");
     expect(source).toContain('data-testid="serpapi-usage"');
+  });
+});
+
+describe("serpApi connected vs flagged-off copy", () => {
+  it("keeps flagged-off wording only when the flag is off or the key is missing", () => {
+    expect(serpApiHeaderCopy(false)).toContain(
+      "Flagged off and mocked until SERPAPI_API_KEY is set",
+    );
+    expect(serpApiHeaderCopy(true)).not.toContain("Flagged off and mocked");
+    expect(serpApiHeaderCopy(true)).toContain("Live SerpApi searches");
+    expect(serpApiFormHint(false)).toContain(
+      "stays disabled while the flag is off",
+    );
+    expect(serpApiFormHint(true)).not.toContain("mocked state");
+    expect(serpApiFormHint(true)).toContain("This form is live");
+    expect(serpApiEmptyHintCopy(false, undefined)).toContain(
+      "Mocked / not-connected: no rows",
+    );
+    expect(serpApiEmptyHintCopy(true, undefined)).toBe(
+      "No rows yet. A live or cached result will list competitor rankings, SERP features, and shopping engine rows, each with source, provider and pulled_at.",
+    );
+    expect(serpApiEmptyHintCopy(true, undefined)).not.toContain("Mocked");
+    expect(
+      serpApiEmptyHintCopy(true, {
+        rows: [
+          {
+            kind: "organic",
+            position: 1,
+            title: "Thankful Vibe",
+            link: "https://thankfulvibe.com/",
+            displayedLink: "thankfulvibe.com",
+            snippet: null,
+            source: SERPAPI_SOURCE,
+            provider: SERPAPI_PROVIDER,
+            pulledAt: "2026-12-05T17:32:13.000Z",
+          },
+        ],
+      }),
+    ).toBeNull();
   });
 });
