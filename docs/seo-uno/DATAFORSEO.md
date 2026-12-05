@@ -19,7 +19,7 @@ validation when saving a rank tracker.
 
 Related switches (not secrets):
 
-- `DATAFORSEO_DAILY_CAP_USD` — seo.uno daily spend cap, default `"2"`. Set to
+- `DATAFORSEO_DAILY_CAP_USD` — seo.uno daily spend cap. Live value is `"5"` (Roman, Dec 4 7:27 PM ET); code default if unset is `"2"`. Set to
   `off`, `0`, or `unlimited` to disable. Written in
   `deploy/seo-uno/wrangler.app.jsonc` and `wrangler.audit.jsonc`.
 
