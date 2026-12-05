@@ -31,6 +31,7 @@ type Props = {
   /** Opens a keyword as its own search, in a new tab. */
   onResearch: (keyword: string) => void;
   onShowRecentSearches: () => void;
+  after?: ReactNode;
 };
 
 /**
@@ -44,6 +45,7 @@ export function KeywordResearchLayout({
   tabs,
   onResearch,
   onShowRecentSearches,
+  after,
 }: Props) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -108,6 +110,7 @@ export function KeywordResearchLayout({
         ) : (
           <StartPanels controller={controller} projectId={projectId} />
         )}
+        {after}
       </PageFrame>
       <SaveDialog controller={controller} />
     </>

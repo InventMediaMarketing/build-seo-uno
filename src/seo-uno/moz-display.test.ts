@@ -238,3 +238,27 @@ it("renders Moz backlinks below the Backlinks search section at full page width"
   expect(section).not.toContain("mx-auto");
   expect(layout).toContain("{after}");
 });
+
+it("the keyword research page peeks and mutates; it does not auto-run paid lists", () => {
+  const route = readFileSync(
+    "src/routes/_app/p/$projectId/keywords.tsx",
+    "utf8",
+  );
+  const section = readFileSync("src/seo-uno/moz-keyword-section.tsx", "utf8");
+  const layout = readFileSync(
+    "src/client/features/keywords/optic/KeywordResearchLayout.tsx",
+    "utf8",
+  );
+  expect(route).toContain("MozKeywordResearchSection");
+  expect(section).toContain("getMozKeywordResearch");
+  expect(section).toContain("pullMozKeywordSection");
+  expect(section).toContain("useMutation");
+  expect(section).not.toContain("enabled: connected");
+  expect(section).not.toContain("max-w-6xl");
+  expect(section).not.toContain("mx-auto");
+  expect(layout).toContain("{after}");
+  expect(route.indexOf("<KeywordResearchPage")).toBeGreaterThan(-1);
+  expect(route.indexOf("<KeywordResearchPage")).toBeLessThan(
+    route.indexOf("after={"),
+  );
+});

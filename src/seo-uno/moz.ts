@@ -30,6 +30,8 @@ export const MOZ_METHOD_HISTORIES = "data.site.metrics.histories.fetch";
 export const MOZ_METHOD_BRAND_AUTHORITY =
   "data.site.metrics.brand.authority.fetch";
 export const MOZ_METHOD_KEYWORD_METRICS = "data.keyword.metrics.fetch";
+export const MOZ_METHOD_KEYWORD_SUGGEST = "data.keyword.suggestion.list";
+export const MOZ_METHOD_KEYWORD_SERP = "data.keyword.serp.fetch";
 export const MOZ_METHOD_LINKING_DOMAINS = "data.site.linking-domain.list";
 export const MOZ_METHOD_LINKS = "data.site.link.list";
 export const MOZ_METHOD_GAINED =
@@ -53,6 +55,10 @@ export const MOZ_INTERSECT_LIMIT = 10;
 export const MOZ_COMPETITOR_DISPLAY_CAP = 10;
 export const MOZ_ASYNC_POLL_MS = 5_000;
 export const MOZ_ASYNC_TIMEOUT_MS = 120_000;
+/** Official suggestion.list expected 30s, timeout 240s. */
+export const MOZ_SUGGEST_TIMEOUT_MS = 240_000;
+export const MOZ_METRICS_RESERVE = 5;
+export const MOZ_SERP_RESERVE = 15;
 
 /** Official list default. offset.limit must be between 1 and 50. */
 export const MOZ_LIST_LIMIT = 25;
@@ -66,6 +72,9 @@ export const MOZ_ROW_COST = {
   history: MOZ_HISTORY_SERIES.length,
   brandAuthority: 1,
   keywordMetrics: 4,
+  kwMetrics: 5,
+  kwSuggest: MOZ_LIST_LIMIT,
+  kwSerp: 15,
   linkingDomains: MOZ_LIST_LIMIT,
   links: MOZ_LIST_LIMIT,
   gained: MOZ_LIST_LIMIT,
@@ -115,6 +124,10 @@ export type MozCacheKind =
   | "history"
   | "brand"
   | "keyword"
+  | "kw_metrics"
+  | "kw_serp"
+  | "kw_suggest"
+  | "kw_suggest_job"
   | "links"
   | "linking_domains"
   | "gained"
