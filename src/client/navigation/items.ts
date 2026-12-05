@@ -13,6 +13,7 @@ import {
   MagnifyingGlassIcon,
   TrendUpIcon,
   GaugeIcon,
+  BroadcastIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -60,6 +61,11 @@ const projectNavItems = [
     to: "/p/$projectId/pagespeed" as const,
     label: "PageSpeed + CrUX",
     icon: GaugeIcon,
+  },
+  {
+    to: "/p/$projectId/bing-indexnow" as const,
+    label: "Bing + IndexNow",
+    icon: BroadcastIcon,
   },
   {
     to: "/p/$projectId/domain" as const,
@@ -162,6 +168,7 @@ export function getProjectNavGroups(projectId: string) {
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/pagespeed"),
+        byPath("/p/$projectId/bing-indexnow"),
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
