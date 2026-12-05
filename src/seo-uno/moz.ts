@@ -145,8 +145,18 @@ export function parseSiteMetrics(payload: unknown): MozSiteMetrics {
   };
 }
 
+type MozFetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+export type MozRequest = {
+  token: string;
+  method: string;
+  params: unknown;
+  rowsCharged: number;
+  cacheKey: string;
+};
+
 export type MozRunnerDeps = {
-  fetch: typeof fetch;
+  fetch: MozFetch;
   store: MozCacheStore;
   throttle: MozThrottleState;
   now?: () => Date;
@@ -159,18 +169,15 @@ export type MozRunnerDeps = {
  * the monthly cache misses, and the cap allows it. Tests must inject `fetch`.
  */
 export async function mozJsonRpc(
-  token: string,
-  method: string,
-  params: unknown,
+  request: MozRequest,
   deps: MozRunnerDeps,
-  rowsCharged: number,
-  cacheKey: string,
 ): Promise<{
   fromCache: boolean;
   pulledAt: string;
   payload: unknown;
   rowsCharged: number;
 }> {
+  const { token, method, params, rowsCharged, cacheKey } = request;
   const now = deps.now ?? (() => new Date());
   const pulledAtDate = now();
   const month = utcMonth(pulledAtDate);

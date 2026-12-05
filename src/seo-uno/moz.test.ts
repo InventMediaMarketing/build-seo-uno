@@ -16,6 +16,14 @@ import {
   parseSiteMetrics,
 } from "./moz";
 
+const now = () => new Date("2026-12-04T22:40:00.000Z");
+const month = "2026-12";
+const siteKey = mozCacheKey("site", "https://thankfulvibe.com/", month);
+
+function jsonOk(payload: unknown): Response {
+  return new Response(JSON.stringify(payload), { status: 200 });
+}
+
 describe("Moz connection and cap", () => {
   it("stays flagged off without a token and does not invent data", () => {
     expect(getMozConnectionStatus({})).toMatchObject({
@@ -35,63 +43,53 @@ describe("Moz connection and cap", () => {
 });
 
 describe("mozJsonRpc cache, cap and throttle", () => {
-  const now = () => new Date("2026-12-04T22:40:00.000Z");
-  const month = "2026-12";
-  const key = mozCacheKey("site", "https://thankfulvibe.com/", month);
-
   it("does not re-pull the same URL within the month", async () => {
     const store = memoryMozStore();
-    const fetchFn = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            result: { site_metrics: { domain_authority: 12 } },
-          }),
-          {
-            status: 200,
-          },
-        ),
-    );
+    let calledUrl: string | undefined;
+    let calledInit: RequestInit | undefined;
+    const fetchFn = vi.fn(async (input: string, init?: RequestInit) => {
+      calledUrl = input;
+      calledInit = init;
+      return jsonOk({
+        result: { site_metrics: { domain_authority: 12 } },
+      });
+    });
     const deps = {
-      fetch: fetchFn as unknown as typeof fetch,
+      fetch: fetchFn,
       store,
       throttle: { lastRequestAtMs: null },
       now,
       sleep: vi.fn(async () => undefined),
       cap: 45,
     };
-    const first = await mozJsonRpc(
-      "token",
-      MOZ_METHOD_SITE_METRICS,
-      {
+    const request = {
+      token: "token",
+      method: MOZ_METHOD_SITE_METRICS,
+      params: {
         data: {
           site_query: { query: "https://thankfulvibe.com/", scope: "domain" },
         },
       },
-      deps,
-      MOZ_ROW_COST.siteMetrics,
-      key,
-    );
-    const second = await mozJsonRpc(
-      "token",
-      MOZ_METHOD_SITE_METRICS,
-      {
-        data: {
-          site_query: { query: "https://thankfulvibe.com/", scope: "domain" },
-        },
-      },
-      deps,
-      MOZ_ROW_COST.siteMetrics,
-      key,
-    );
+      rowsCharged: MOZ_ROW_COST.siteMetrics,
+      cacheKey: siteKey,
+    };
+    const first = await mozJsonRpc(request, deps);
+    const second = await mozJsonRpc(request, deps);
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(fetchFn.mock.calls[0][0]).toBe(MOZ_ENDPOINT);
-    expect((fetchFn.mock.calls[0][1] as RequestInit).headers).toMatchObject({
-      "x-moz-token": "token",
-    });
-    const body = JSON.parse(
-      String((fetchFn.mock.calls[0][1] as RequestInit).body),
-    );
+    expect(calledUrl).toBe(MOZ_ENDPOINT);
+    const headers = calledInit?.headers;
+    if (!headers || typeof headers !== "object" || Array.isArray(headers)) {
+      throw new Error("expected header object");
+    }
+    expect(headers).toMatchObject({ "x-moz-token": "token" });
+    const rawBody = calledInit?.body;
+    if (typeof rawBody !== "string") {
+      throw new Error("expected string body");
+    }
+    const body: unknown = JSON.parse(rawBody);
+    if (typeof body !== "object" || body === null || !("method" in body)) {
+      throw new Error("expected JSON-RPC body");
+    }
     expect(body.method).toBe(MOZ_METHOD_SITE_METRICS);
     expect(first.fromCache).toBe(false);
     expect(first.rowsCharged).toBe(1);
@@ -109,21 +107,23 @@ describe("mozJsonRpc cache, cap and throttle", () => {
       rowsCharged: 45,
       payload: {},
     });
-    const fetchFn = vi.fn();
+    const fetchFn = vi.fn(async () => jsonOk({}));
     await expect(
       mozJsonRpc(
-        "token",
-        MOZ_METHOD_BRAND_AUTHORITY,
-        {},
         {
-          fetch: fetchFn as unknown as typeof fetch,
+          token: "token",
+          method: MOZ_METHOD_BRAND_AUTHORITY,
+          params: {},
+          rowsCharged: MOZ_ROW_COST.brandAuthority,
+          cacheKey: mozCacheKey("brand", "https://thankfulvibe.com/", month),
+        },
+        {
+          fetch: fetchFn,
           store,
           throttle: { lastRequestAtMs: null },
           now,
           cap: 45,
         },
-        MOZ_ROW_COST.brandAuthority,
-        mozCacheKey("brand", "https://thankfulvibe.com/", month),
       ),
     ).rejects.toThrow(/cap reached/);
     expect(fetchFn).not.toHaveBeenCalled();
@@ -131,12 +131,10 @@ describe("mozJsonRpc cache, cap and throttle", () => {
 
   it("waits 10 seconds between live requests", async () => {
     const store = memoryMozStore();
-    const fetchFn = vi.fn(
-      async () => new Response(JSON.stringify({ result: {} }), { status: 200 }),
-    );
+    const fetchFn = vi.fn(async () => jsonOk({ result: {} }));
     const sleep = vi.fn(async () => undefined);
     const deps = {
-      fetch: fetchFn as unknown as typeof fetch,
+      fetch: fetchFn,
       store,
       throttle: { lastRequestAtMs: now().getTime() - 2000 },
       now,
@@ -144,17 +142,19 @@ describe("mozJsonRpc cache, cap and throttle", () => {
       cap: 45,
     };
     await mozJsonRpc(
-      "token",
-      MOZ_METHOD_KEYWORD_METRICS,
       {
-        data: {
-          serp_query: { keyword: "thankful vibe", locale: "en-US" },
-          options: { include_intent: false },
+        token: "token",
+        method: MOZ_METHOD_KEYWORD_METRICS,
+        params: {
+          data: {
+            serp_query: { keyword: "thankful vibe", locale: "en-US" },
+            options: { include_intent: false },
+          },
         },
+        rowsCharged: MOZ_ROW_COST.keywordMetrics,
+        cacheKey: mozCacheKey("keyword", "thankful vibe", month),
       },
       deps,
-      MOZ_ROW_COST.keywordMetrics,
-      mozCacheKey("keyword", "thankful vibe", month),
     );
     expect(sleep).toHaveBeenCalledWith(MOZ_THROTTLE_MS - 2000);
   });
