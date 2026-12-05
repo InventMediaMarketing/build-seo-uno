@@ -8,13 +8,23 @@
 
 const ON_VALUES = ["1", "true", "yes", "on"];
 
-export function isSeoUnoTelemetryEnabled(
-  value: string | undefined | null,
-): boolean {
+export function isExplicitOn(value: string | undefined | null): boolean {
   if (!value) return false;
   return ON_VALUES.includes(value.trim().toLowerCase());
 }
 
+export function isSeoUnoTelemetryEnabled(
+  value: string | undefined | null,
+): boolean {
+  return isExplicitOn(value);
+}
+
+/** Bing Webmaster + IndexNow feed. Default OFF until Giaco/Webby set keys. */
+export function isBingIndexNowEnabled(
+  value: string | undefined | null,
+): boolean {
+  return isExplicitOn(value);
+}
 /** The exact user-facing state for DataForSEO-backed features with no key. */
 export const DATAFORSEO_NOT_CONNECTED_MESSAGE =
   "not connected: no DataForSEO key";
