@@ -12,6 +12,7 @@ import {
   ChatCenteredIcon,
   MagnifyingGlassIcon,
   TrendUpIcon,
+  GaugeIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -54,6 +55,11 @@ const projectNavItems = [
     to: "/p/$projectId/search-performance" as const,
     label: "GSC Insights",
     icon: GoogleGlyphMuted,
+  },
+  {
+    to: "/p/$projectId/pagespeed" as const,
+    label: "PageSpeed + CrUX",
+    icon: GaugeIcon,
   },
   {
     to: "/p/$projectId/domain" as const,
@@ -155,6 +161,7 @@ export function getProjectNavGroups(projectId: string) {
       label: "My Site",
       items: [
         byPath("/p/$projectId/search-performance"),
+        byPath("/p/$projectId/pagespeed"),
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
