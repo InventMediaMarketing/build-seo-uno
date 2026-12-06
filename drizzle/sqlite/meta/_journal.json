@@ -533,6 +533,20 @@
       "when": 1795840230237,
       "tag": "0075_member_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1764968400000,
+      "tag": "0076_moz_cache_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796518175223,
+      "tag": "0077_dataforseo_daily_spend",
+      "breakpoints": true
     }
   ]
 }

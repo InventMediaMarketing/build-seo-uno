@@ -4,6 +4,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { DomainOverviewPage } from "@/client/features/domain/DomainOverviewPage";
+import { MozDomainOverviewSection } from "@/seo-uno/moz-overview-section";
 import {
   DEFAULT_DOMAIN_KEYWORDS_PAGE_SIZE,
   domainSearchSchema,
@@ -56,16 +57,19 @@ function DomainOverviewRoute() {
   const routeState = getDomainRouteState(search, projectMarket);
 
   return (
-    <DomainOverviewPage
-      projectId={projectId}
-      onShowRecentSearches={() => {
-        void navigate({
-          search: () => ({}),
-          replace: true,
-        });
-      }}
-      navigate={navigate}
-      routeState={routeState}
-    />
+    <>
+      <MozDomainOverviewSection projectId={projectId} />
+      <DomainOverviewPage
+        projectId={projectId}
+        onShowRecentSearches={() => {
+          void navigate({
+            search: () => ({}),
+            replace: true,
+          });
+        }}
+        navigate={navigate}
+        routeState={routeState}
+      />
+    </>
   );
 }

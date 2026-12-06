@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   BacklinksSortOrder,
   BacklinksTab,
@@ -50,6 +51,8 @@ export type BacklinksPageProps = {
   projectId: string;
   searchState: BacklinksSearchState;
   navigate: BacklinksNavigate;
+  /** Rendered inside PageFrame, below the Backlinks search section. */
+  after?: ReactNode;
 };
 
 /** Page rows for all three tabs; tabs that haven't loaded yet are empty. */

@@ -7,6 +7,8 @@ import {
   isQuotaOrKeyError,
   normalizePsiUrl,
   parsePsiPayload,
+  redactPsiRequestUrl,
+  redactPsiText,
 } from "./pagespeed";
 
 const pulledAt = "2026-12-04T22:40:00.000Z";
@@ -189,5 +191,66 @@ describe("fetchPagespeed", () => {
     }
     expect(result.reason).toContain("BLOCKED (key/quota)");
     expect(result.reason).toContain("The request is missing a valid API key.");
+  });
+});
+
+describe("optional PSI_API_KEY", () => {
+  it("appends key= when a key is present", async () => {
+    const fetchFn = vi.fn(async (input: string) => {
+      const called = new URL(input);
+      expect(called.origin + called.pathname).toBe(PSI_ENDPOINT);
+      expect(called.searchParams.get("key")).toBe("test-psi-key");
+      expect(called.searchParams.get("url")).toBe("https://thankfulvibe.com/");
+      expect(called.searchParams.get("strategy")).toBe("desktop");
+      return jsonResponse(200, { lighthouseResult: { audits: {} } });
+    });
+    await fetchPagespeed("https://thankfulvibe.com/", "desktop", {
+      fetch: fetchFn,
+      now,
+      apiKey: "test-psi-key",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays keyless when the key is absent or blank", async () => {
+    const fetchFn = vi.fn(async (input: string) => {
+      const called = new URL(input);
+      expect(called.searchParams.has("key")).toBe(false);
+      return jsonResponse(200, { lighthouseResult: { audits: {} } });
+    });
+    await fetchPagespeed("https://thankfulvibe.com/", "mobile", {
+      fetch: fetchFn,
+      now,
+    });
+    await fetchPagespeed("https://thankfulvibe.com/", "mobile", {
+      fetch: fetchFn,
+      now,
+      apiKey: "   ",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("redacts the key in request URLs, error text, and thrown fetch messages", async () => {
+    const raw =
+      "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fthankfulvibe.com%2F&strategy=mobile&category=performance&key=test-psi-key";
+    expect(redactPsiRequestUrl(raw)).toContain("key=REDACTED");
+    expect(redactPsiRequestUrl(raw)).not.toContain("test-psi-key");
+    expect(redactPsiText(`failed: ${raw}`)).toContain("key=REDACTED");
+    expect(redactPsiText(`failed: ${raw}`)).not.toContain("test-psi-key");
+
+    const fetchFn = vi.fn(async (input: string) => {
+      throw new Error(`getaddrinfo ENOTFOUND ${input}`);
+    });
+    const result = await fetchPagespeed("https://thankfulvibe.com/", "mobile", {
+      fetch: fetchFn,
+      now,
+      apiKey: "test-psi-key",
+    });
+    if (result.ok) {
+      throw new Error("expected a blocked PsiResult");
+    }
+    expect(result.reason).toContain("key=REDACTED");
+    expect(result.reason).not.toContain("test-psi-key");
+    expect(JSON.stringify(result)).not.toContain("test-psi-key");
   });
 });

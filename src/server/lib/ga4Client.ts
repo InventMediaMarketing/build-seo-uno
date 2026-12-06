@@ -10,6 +10,7 @@ import {
   Ga4TokenError,
 } from "@/server/lib/ga4Errors";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 
 const GA4_ADMIN_API_BASE = "https://analyticsadmin.googleapis.com/v1beta";
 const GA4_ADMIN_ALPHA_API_BASE =
@@ -185,7 +186,7 @@ async function authenticateGa4(opts: {
     return { fetch: gatewayFetch, headers: {} };
   }
   return {
-    fetch,
+    fetch: boundGlobalFetch,
     headers: { Authorization: `Bearer ${await getGa4AccessToken(opts)}` },
   };
 }

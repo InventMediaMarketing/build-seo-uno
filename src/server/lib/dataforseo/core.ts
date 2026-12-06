@@ -4,9 +4,12 @@ import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
 import {
-  assertLiveDataforseoDailyCap,
+  costUsdFromDataforseoEnvelope,
+  DATAFORSEO_DEFAULT_RESERVE_USD,
   DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD,
-  recordLiveDataforseoSpend,
+  reserveLiveDataforseoSpend,
+  rollbackLiveDataforseoReservation,
+  settleLiveDataforseoReservation,
 } from "@/seo-uno/dataforseo-daily-cap";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
@@ -235,6 +238,8 @@ type DataforseoRequestOptions = {
   /** The sandbox host validates requests like production at zero cost. */
   baseUrl?: string;
   signal?: AbortSignal;
+  /** Upper-bound USD reserved before a live call. Defaults to $0.10. */
+  estimateUsd?: number;
 };
 
 async function requestDataforseo<TTask extends DataforseoTaskLike>(
@@ -243,35 +248,51 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   body: unknown,
   options: DataforseoRequestOptions,
 ): Promise<DataforseoResponseLike<TTask> | null> {
-  // seo.uno fork: refuse live (non-sandbox) calls once the UTC daily cap is reached.
-  await assertLiveDataforseoDailyCap(options.baseUrl);
+  // seo.uno fork: reserve today's cap first; settle or roll back after the call.
+  const reservation = await reserveLiveDataforseoSpend(
+    options.estimateUsd ?? DATAFORSEO_DEFAULT_RESERVE_USD,
+    options.baseUrl,
+  );
   const doFetch = createAuthenticatedFetch(
     options.classify,
     options.maxServerErrorRetries,
   );
   const url = `${options.baseUrl ?? API_BASE}${path}`;
-  const response = await doFetch(url, {
-    method,
-    headers: {
-      Accept: "application/json",
-      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
-    },
-    body: method === "POST" ? JSON.stringify(body) : undefined,
-    signal: options.signal,
-  });
-  // The deadline also covers the body: a slow response can send its headers
-  // in time and still run out the clock while the body streams in.
-  let text: string;
+  let parsed: DataforseoResponseLike<TTask> | null;
   try {
-    text = await readDataforseoText(response);
+    const response = await doFetch(url, {
+      method,
+      headers: {
+        Accept: "application/json",
+        ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+      },
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+      signal: options.signal,
+    });
+    // The deadline also covers the body: a slow response can send its headers
+    // in time and still run out the clock while the body streams in.
+    let text: string;
+    try {
+      text = await readDataforseoText(response);
+    } catch (error) {
+      throw asDataforseoTimeoutError(error, url);
+    }
+    if (text === "") {
+      parsed = null;
+    } else {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
+      parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
+      warnIfUpstreamResponseFailed(parsed, path);
+    }
   } catch (error) {
-    throw asDataforseoTimeoutError(error, url);
+    await rollbackLiveDataforseoReservation(reservation, options.baseUrl);
+    throw error;
   }
-  if (text === "") return null;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
-  const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
-  warnIfUpstreamResponseFailed(parsed, path);
-  await recordLiveDataforseoSpend(parsed, options.baseUrl);
+  await settleLiveDataforseoReservation(
+    reservation,
+    parsed ? costUsdFromDataforseoEnvelope(parsed) : 0,
+    options.baseUrl,
+  );
   return parsed;
 }
 
@@ -305,23 +326,33 @@ export async function dataforseoPostResponse(
   options: DataforseoRequestOptions & { signal?: AbortSignal } = {},
 ): Promise<Response> {
   // seo.uno fork: same daily cap as requestDataforseo. The body is not read
-  // here (Lighthouse), so spend is recorded as a conservative live estimate.
-  await assertLiveDataforseoDailyCap(API_BASE);
+  // here (Lighthouse), so spend is settled to the conservative live estimate.
+  const estimate =
+    options.estimateUsd ?? DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD;
+  const reservation = await reserveLiveDataforseoSpend(estimate, API_BASE);
   const doFetch = createAuthenticatedFetch(
     options.classify,
     options.maxServerErrorRetries,
   );
-  const response = await doFetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(tasks),
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await doFetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(tasks),
+      signal: options.signal,
+    });
+  } catch (error) {
+    await rollbackLiveDataforseoReservation(reservation, API_BASE);
+    throw error;
+  }
   if (response.ok) {
-    await recordLiveDataforseoSpend(
-      { cost: DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD },
-      API_BASE,
-    );
+    await settleLiveDataforseoReservation(reservation, estimate, API_BASE);
+  } else {
+    await rollbackLiveDataforseoReservation(reservation, API_BASE);
   }
   return response;
 }

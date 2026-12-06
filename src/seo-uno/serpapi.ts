@@ -25,6 +25,7 @@ import {
   SERPAPI_MONTHLY_CAP_DEFAULT,
   SERPAPI_PROVIDER,
   SERPAPI_SOURCE,
+  buildSerpApiSearchParams,
   type SerpApiEngine,
 } from "@/seo-uno/serpapi-constants";
 
@@ -57,6 +58,7 @@ export type OrganicRow = {
   position: number | null;
   title: string | null;
   link: string | null;
+  displayedLink: string | null;
   snippet: string | null;
   source: typeof SERPAPI_SOURCE;
   provider: typeof SERPAPI_PROVIDER;
@@ -318,17 +320,22 @@ export async function runSerpApiSearch(
   }
 
   const url = new URL(SERPAPI_ENDPOINT);
-  url.searchParams.set("engine", request.engine);
-  url.searchParams.set("q", query);
-  if (location) url.searchParams.set("location", location);
-  url.searchParams.set("api_key", request.apiKey);
+  const params = buildSerpApiSearchParams({
+    engine: request.engine,
+    query,
+    location,
+  });
+  params.set("api_key", request.apiKey);
+  url.search = params.toString();
 
-  const response = await deps.fetch(url.toString(), { method: "GET" });
+  const fetchFn = deps.fetch;
+  const response = await fetchFn(url.toString(), { method: "GET" });
   const text = await response.text();
   let payload: unknown;
   try {
     payload = JSON.parse(text);
   } catch {
+    // Failed call: do not increment usage or write the cache.
     return {
       ...base,
       ok: false,
@@ -340,34 +347,32 @@ export async function runSerpApiSearch(
     };
   }
 
-  // Count the attempt after the network call starts but only once we have
-  // a response, so refused-at-cap paths never increment. A live call always
-  // increments, including HTTP errors, because SerpApi bills the request.
-  const nextUsed = used + 1;
-  await deps.store.put(usageKey(month), String(nextUsed), {
-    expirationTtl: 60 * 60 * 24 * 40,
-  });
-
-  const pulledAt = at.toISOString();
-  if (!response.ok) {
-    const err =
-      isRecord(payload) && typeof payload.error === "string"
-        ? payload.error
-        : null;
+  const rpcError =
+    isRecord(payload) && typeof payload.error === "string"
+      ? payload.error
+      : null;
+  // HTTP errors and error bodies are failed calls: never increment Used
+  // and never write the cache. (SerpApi may still bill some 400s on their
+  // side; the in-app counter only counts successful searches.)
+  if (!response.ok || rpcError) {
     return {
       ...base,
       ok: false,
       blocked: true,
       fromCache: false,
-      reason: err
-        ? `SerpApi HTTP ${response.status}: ${err}`
+      reason: rpcError
+        ? `SerpApi HTTP ${response.status}: ${rpcError}`
         : `SerpApi HTTP ${response.status}`,
-      pulledAt,
+      pulledAt: null,
       rows: [],
-      searchesUsed: nextUsed,
-      searchesLeft: Math.max(0, cap - nextUsed),
     };
   }
+
+  const pulledAt = at.toISOString();
+  const nextUsed = used + 1;
+  await deps.store.put(usageKey(month), String(nextUsed), {
+    expirationTtl: 60 * 60 * 24 * 40,
+  });
 
   const rows =
     request.engine === "google"

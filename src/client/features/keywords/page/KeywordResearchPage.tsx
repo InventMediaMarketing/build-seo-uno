@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
 import type {
@@ -24,7 +24,7 @@ type ControllerProps = Omit<KeywordResearchControllerInput, "onFormSubmit">;
 type Props = Omit<
   ControllerProps,
   "locationCode" | "displayedLocationCode" | "setPreferredLocationCode"
-> & { locationCode?: number };
+> & { locationCode?: number; after?: ReactNode };
 type KeywordSearchTab = SearchTab & { input: KeywordSearchTabInput };
 
 function isKeywordSearchTab(tab: SearchTab): tab is KeywordSearchTab {
@@ -202,6 +202,7 @@ export function KeywordResearchPage(input: Props) {
       tabs={searchTabs}
       onResearch={researchKeyword}
       onShowRecentSearches={showRecentSearches}
+      after={input.after}
     />
   );
 }

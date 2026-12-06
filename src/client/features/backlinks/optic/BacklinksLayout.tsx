@@ -32,6 +32,7 @@ export function BacklinksLayout({
   start,
   overview,
   results,
+  after,
 }: {
   projectId: string;
   target: string;
@@ -61,6 +62,8 @@ export function BacklinksLayout({
   };
   /** The results panel, once the overview is in. */
   results: ReactNode;
+  /** Placed below the Backlinks search section, same width and gutter. */
+  after?: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   usePageShortcuts({
@@ -146,6 +149,7 @@ export function BacklinksLayout({
             {results}
           </>
         )}
+        {after}
       </PageFrame>
     </div>
   );

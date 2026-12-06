@@ -1,23 +1,19 @@
 /**
- * seo.uno Moz adapter (mocked until MOZ_API_TOKEN exists).
- *
- * JSON-RPC POST https://api.moz.com/jsonrpc with the `x-moz-token` header.
- * Feature flag SEO_UNO_MOZ_ENABLED stays OFF until the token is set.
- * This module never sets a secret. No live Moz calls from tests or from
- * the default not-connected path.
- *
- * Config vars, read at runtime (bad or missing values fall back):
- *   MOZ_MONTHLY_ROW_CAP, default "45"
- *   MOZ_MIN_INTERVAL_MS, default "10000"
- * Raise the cap if the Moz plan allows it. Monthly cache stays: never
- * re-pull the same URL or keyword within a calendar month (UTC).
- * Endpoints, in order:
- *   1. data.site.metrics.fetch (DA, PA, spam score) — 1 row
- *   2. data.site.metrics.brand.authority.fetch — 1 row
- *   3. data.keyword.metrics.fetch (include_intent: false) — 4 rows
+ * seo.uno Moz adapter. JSON-RPC POST https://api.moz.com/jsonrpc with
+ * `x-moz-token`. Flag and token must both be set; this module never
+ * sets a secret. Cache months use America/New_York and dual-read older
+ * UTC keys. Failed calls never cache or increment the ledger.
  */
 
 import { isMozEnabled } from "@/seo-uno/flags";
+import { MOZ_HISTORY_SERIES } from "@/seo-uno/moz-parse";
+import {
+  cacheMonth,
+  mozCacheKeyWithMonth,
+  mozCacheReadMonths,
+} from "@/seo-uno/moz-cache-month";
+
+export { cacheMonth, mozCacheKeyWithMonth, mozCacheReadMonths };
 
 export const MOZ_PROVIDER = "Moz";
 export const MOZ_SOURCE = "Moz API JSON-RPC https://api.moz.com/jsonrpc";
@@ -26,31 +22,82 @@ export const MOZ_MONTHLY_ROW_CAP_DEFAULT = 45;
 export const MOZ_MIN_INTERVAL_MS_DEFAULT = 10_000;
 
 export const MOZ_METHOD_SITE_METRICS = "data.site.metrics.fetch";
+export const MOZ_METHOD_DISTRIBUTIONS = "data.site.metrics.distributions.fetch";
+export const MOZ_METHOD_HISTORIES = "data.site.metrics.histories.fetch";
 export const MOZ_METHOD_BRAND_AUTHORITY =
   "data.site.metrics.brand.authority.fetch";
 export const MOZ_METHOD_KEYWORD_METRICS = "data.keyword.metrics.fetch";
+export const MOZ_METHOD_KEYWORD_SUGGEST = "data.keyword.suggestion.list";
+export const MOZ_METHOD_KEYWORD_SERP = "data.keyword.serp.fetch";
+export const MOZ_METHOD_LINKING_DOMAINS = "data.site.linking-domain.list";
+export const MOZ_METHOD_LINKS = "data.site.link.list";
+export const MOZ_METHOD_GAINED =
+  "data.site.linking-domain.filter.recently-gained";
+export const MOZ_METHOD_LOST = "data.site.linking-domain.filter.recently-lost";
+export const MOZ_METHOD_ANCHORS = "data.site.anchor-text.list";
+export const MOZ_METHOD_TOP_PAGES = "data.site.top-page.list";
+export const MOZ_METHOD_RANKING_COUNT = "data.site.ranking-keyword.count";
+export const MOZ_METHOD_RANKING_LIST = "data.site.ranking-keyword.list";
+export const MOZ_METHOD_COMPETITORS = "data.site.competitor.fetch";
+export const MOZ_METHOD_INTERSECT = "data.site.link.intersect.fetch";
+export const MOZ_METHOD_ASYNC_LOOKUP = "async.call.lookup";
+export const MOZ_METHOD_QUOTA = "quota.lookup";
+export const MOZ_METHOD_INDEX = "metadata.index.fetch";
+
+export const MOZ_LOCALE = "en-US";
+/** Official competitor pre-authorization; actual charge is 2× returned. */
+export const MOZ_COMPETITOR_RESERVE = 50;
+/** Spec default for link-gap v1; N × this is the reserved cost. */
+export const MOZ_INTERSECT_LIMIT = 10;
+export const MOZ_COMPETITOR_DISPLAY_CAP = 10;
+export const MOZ_ASYNC_POLL_MS = 5_000;
+export const MOZ_ASYNC_TIMEOUT_MS = 120_000;
+/** Official suggestion.list expected 30s, timeout 240s. */
+export const MOZ_SUGGEST_TIMEOUT_MS = 240_000;
+export const MOZ_METRICS_RESERVE = 5;
+export const MOZ_SERP_RESERVE = 15;
+
+/** Official list default. offset.limit must be between 1 and 50. */
+export const MOZ_LIST_LIMIT = 25;
+
+export const MOZ_QUOTA_PATH_DATA = "api.limits.data.rows";
+export const MOZ_QUOTA_PATH_MOZSCAPE = "api.limits.mozscape.rows";
 
 export const MOZ_ROW_COST = {
   siteMetrics: 1,
+  distributions: 1,
+  history: MOZ_HISTORY_SERIES.length,
   brandAuthority: 1,
   keywordMetrics: 4,
+  kwMetrics: 5,
+  kwSuggest: MOZ_LIST_LIMIT,
+  kwSerp: 15,
+  linkingDomains: MOZ_LIST_LIMIT,
+  links: MOZ_LIST_LIMIT,
+  gained: MOZ_LIST_LIMIT,
+  lost: MOZ_LIST_LIMIT,
+  anchors: MOZ_LIST_LIMIT,
+  topPages: MOZ_LIST_LIMIT,
+  rankingCount: 1,
+  rankingList: MOZ_LIST_LIMIT,
+  competitors: MOZ_COMPETITOR_RESERVE,
+  intersect: MOZ_INTERSECT_LIMIT * 3,
+  quota: 0,
+  index: 0,
+  asyncLookup: 0,
 } as const;
 
-export const MOZ_NOT_CONNECTED_FLAG_OFF =
-  "flagged off: SEO_UNO_MOZ_ENABLED is not on, and MOZ_API_TOKEN is unset. No Moz calls are made. Roman will set the token from a secret card later.";
+export const MOZ_NOT_CONNECTED_FLAG_OFF = "Moz is not connected yet.";
 
-export type MozSiteMetrics = {
-  domainAuthority: number | null;
-  pageAuthority: number | null;
-  spamScore: number | null;
-};
+export type MozCacheSource = "app" | "box-pulled";
 
 export type MozCacheEntry = {
   key: string;
-  month: string; // YYYY-MM UTC
+  month: string; // YYYY-MM in America/New_York (older entries used UTC)
   pulledAt: string;
   rowsCharged: number;
   payload: unknown;
+  source?: MozCacheSource;
 };
 
 export type MozCacheStore = {
@@ -63,12 +110,34 @@ export type MozThrottleState = {
   lastRequestAtMs: number | null;
 };
 
-function utcMonth(now: Date): string {
+export function utcMonth(now: Date): string {
   return now.toISOString().slice(0, 7);
 }
 
+export type MozCacheKind =
+  | "site"
+  | "distributions"
+  | "history"
+  | "brand"
+  | "keyword"
+  | "kw_metrics"
+  | "kw_serp"
+  | "kw_suggest"
+  | "kw_suggest_job"
+  | "links"
+  | "linking_domains"
+  | "gained"
+  | "lost"
+  | "anchors"
+  | "top_pages"
+  | "ranking_count"
+  | "ranking_list"
+  | "competitors"
+  | "competitors_job"
+  | "intersect";
+
 export function mozCacheKey(
-  kind: "site" | "brand" | "keyword",
+  kind: MozCacheKind,
   target: string,
   month: string,
 ): string {
@@ -133,31 +202,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function toNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  return null;
-}
-
-export function parseSiteMetrics(payload: unknown): MozSiteMetrics {
-  const result = isRecord(payload) ? payload.result : payload;
-  const metrics =
-    isRecord(result) && isRecord(result.site_metrics)
-      ? result.site_metrics
-      : isRecord(result)
-        ? result
-        : {};
-  return {
-    domainAuthority:
-      toNumber(metrics.domain_authority) ??
-      toNumber(metrics.domain_authority_score),
-    pageAuthority:
-      toNumber(metrics.page_authority) ??
-      toNumber(metrics.page_authority_score),
-    spamScore:
-      toNumber(metrics.spam_score) ?? toNumber(metrics.spam_score_score),
-  };
-}
-
 type MozFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type MozRequest = {
@@ -165,7 +209,9 @@ export type MozRequest = {
   method: string;
   params: unknown;
   rowsCharged: number;
-  cacheKey: string;
+  cacheKey: string | null;
+  force?: boolean;
+  actualRowsCharged?: (payload: unknown) => number;
 };
 
 export type MozRunnerDeps = {
@@ -177,6 +223,32 @@ export type MozRunnerDeps = {
   cap?: number;
   minIntervalMs?: number;
 };
+
+/** Moz JSON-RPC request ids must match this; cache keys (URLs) do not. */
+export const MOZ_JSONRPC_ID_PATTERN = /^[A-Za-z0-9-]{24,}$/;
+
+/** A fresh request id. Never reuse the cache/dedupe key as the JSON-RPC id. */
+export function createMozJsonRpcId(): string {
+  return crypto.randomUUID();
+}
+
+function jsonRpcError(
+  payload: unknown,
+): { code: string; message: string } | null {
+  if (!isRecord(payload) || !isRecord(payload.error)) return null;
+  const code = payload.error.code;
+  const message = payload.error.message;
+  return {
+    code:
+      typeof code === "string" || typeof code === "number"
+        ? String(code)
+        : "unknown",
+    message:
+      typeof message === "string" && message.trim()
+        ? message.slice(0, 300)
+        : "JSON-RPC error",
+  };
+}
 
 /**
  * Low-level JSON-RPC call used only when the flag is on, a token is present,
@@ -191,22 +263,28 @@ export async function mozJsonRpc(
   payload: unknown;
   rowsCharged: number;
 }> {
-  const { token, method, params, rowsCharged, cacheKey } = request;
+  const { token, method, params, rowsCharged, cacheKey, force } = request;
   const now = deps.now ?? (() => new Date());
   const pulledAtDate = now();
-  const month = utcMonth(pulledAtDate);
-  const cached = await deps.store.get(cacheKey);
-  if (cached && cached.month === month) {
-    return {
-      fromCache: true,
-      pulledAt: cached.pulledAt,
-      payload: cached.payload,
-      rowsCharged: 0,
-    };
+  const month = cacheMonth(pulledAtDate);
+  if (!force && cacheKey) {
+    for (const readMonth of mozCacheReadMonths(pulledAtDate)) {
+      const cached = await deps.store.get(
+        mozCacheKeyWithMonth(cacheKey, readMonth),
+      );
+      if (cached && cached.month === readMonth) {
+        return {
+          fromCache: true,
+          pulledAt: cached.pulledAt,
+          payload: cached.payload,
+          rowsCharged: 0,
+        };
+      }
+    }
   }
   const used = await deps.store.monthRowsUsed(month);
   const cap = deps.cap ?? MOZ_MONTHLY_ROW_CAP_DEFAULT;
-  if (used + rowsCharged > cap) {
+  if (rowsCharged > 0 && used + rowsCharged > cap) {
     throw new Error(
       `Moz monthly row cap reached (${used} used, ${rowsCharged} requested, cap ${cap}).`,
     );
@@ -214,17 +292,26 @@ export async function mozJsonRpc(
   const last = deps.throttle.lastRequestAtMs;
   const nowMs = pulledAtDate.getTime();
   const minIntervalMs = deps.minIntervalMs ?? MOZ_MIN_INTERVAL_MS_DEFAULT;
-  if (last !== null && minIntervalMs > 0 && nowMs - last < minIntervalMs) {
+  // Paid calls only: free quota/metadata lookups may run on page load.
+  if (
+    rowsCharged > 0 &&
+    last !== null &&
+    minIntervalMs > 0 &&
+    nowMs - last < minIntervalMs
+  ) {
     const wait = minIntervalMs - (nowMs - last);
     await (deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(wait);
   }
+  // Moz requires id to match ^[A-Za-z0-9-]{24,}$. The monthly cache key
+  // (which includes the URL) is not a valid request id — keep them separate.
   const body = {
     jsonrpc: "2.0",
-    id: cacheKey,
+    id: createMozJsonRpcId(),
     method,
     params,
   };
-  const response = await deps.fetch(MOZ_ENDPOINT, {
+  const fetchFn = deps.fetch;
+  const response = await fetchFn(MOZ_ENDPOINT, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -232,7 +319,11 @@ export async function mozJsonRpc(
     },
     body: JSON.stringify(body),
   });
-  deps.throttle.lastRequestAtMs = (deps.now ?? (() => new Date()))().getTime();
+  if (rowsCharged > 0) {
+    deps.throttle.lastRequestAtMs = (
+      deps.now ?? (() => new Date())
+    )().getTime();
+  }
   const text = await response.text();
   let payload: unknown;
   try {
@@ -243,19 +334,31 @@ export async function mozJsonRpc(
   if (!response.ok) {
     throw new Error(`Moz HTTP ${response.status}: ${text.slice(0, 300)}`);
   }
+  // A JSON-RPC error (even on HTTP 200) is a failed call: do not write the
+  // monthly cache or increment the row counter.
+  const rpcError = jsonRpcError(payload);
+  if (rpcError) {
+    throw new Error(`Moz JSON-RPC error ${rpcError.code}: ${rpcError.message}`);
+  }
   const pulledAt = pulledAtDate.toISOString();
-  await deps.store.set({
-    key: cacheKey,
-    month,
-    pulledAt,
-    rowsCharged,
-    payload,
-  });
-  return { fromCache: false, pulledAt, payload, rowsCharged };
+  const charged = request.actualRowsCharged
+    ? request.actualRowsCharged(payload)
+    : rowsCharged;
+  if (cacheKey) {
+    await deps.store.set({
+      key: cacheKey,
+      month,
+      pulledAt,
+      rowsCharged: charged,
+      payload,
+    });
+  }
+  return { fromCache: false, pulledAt, payload, rowsCharged: charged };
 }
 
 export function memoryMozStore(): MozCacheStore & { entries: MozCacheEntry[] } {
   const entries: MozCacheEntry[] = [];
+  const used = new Map<string, number>();
   return {
     entries,
     get(key) {
@@ -265,11 +368,27 @@ export function memoryMozStore(): MozCacheStore & { entries: MozCacheEntry[] } {
       const i = entries.findIndex((e) => e.key === entry.key);
       if (i >= 0) entries[i] = entry;
       else entries.push(entry);
+      if (entry.rowsCharged > 0) {
+        used.set(entry.month, (used.get(entry.month) ?? 0) + entry.rowsCharged);
+      }
     },
     monthRowsUsed(month) {
-      return entries
-        .filter((e) => e.month === month)
-        .reduce((sum, e) => sum + e.rowsCharged, 0);
+      return used.get(month) ?? 0;
     },
   };
+}
+
+/** Canonical site query + cache target: https://example.com/ */
+export function normalizeMozSiteQuery(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    const url = new URL(withProto);
+    return `${url.protocol}//${url.hostname.toLowerCase()}/`;
+  } catch {
+    return trimmed.toLowerCase();
+  }
 }

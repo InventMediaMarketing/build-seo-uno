@@ -39,6 +39,7 @@ export function BacklinksPage({
   projectId,
   searchState,
   navigate,
+  after,
 }: BacklinksPageProps) {
   const filters = useBacklinksFilters();
   const { tab } = searchState;
@@ -131,6 +132,7 @@ export function BacklinksPage({
 
   return (
     <BacklinksLayout
+      after={after}
       projectId={projectId}
       target={searchState.target}
       searchValues={data.searchCardInitialValues}

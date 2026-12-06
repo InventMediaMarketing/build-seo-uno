@@ -11,6 +11,7 @@ import {
   utcMonth,
   usageKey,
 } from "@/seo-uno/serpapi";
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 
 function isKvStore(value: unknown): value is SerpApiKvStore {
   if (typeof value !== "object" || value === null) return false;
@@ -96,7 +97,7 @@ export const runLiveSerpCheck = createServerFn({ method: "POST" })
         apiKey,
       },
       {
-        fetch,
+        fetch: boundGlobalFetch,
         store,
         cap: parseMonthlySearchCap(capRaw),
       },

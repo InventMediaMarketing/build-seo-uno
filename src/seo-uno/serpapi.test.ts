@@ -13,6 +13,11 @@ import {
   usageKey,
   type SerpApiKvStore,
 } from "./serpapi";
+import {
+  SERPAPI_ENGINES,
+  SERPAPI_ENGINE_PARAMS,
+  buildSerpApiSearchParams,
+} from "./serpapi-constants";
 import { parseCommerceRows } from "./serpapi-parse";
 
 function memorySerpApiStore(): SerpApiKvStore & {
@@ -95,6 +100,28 @@ describe("parseGoogleRows", () => {
     }
     expect(parseGoogleRows({}, pulledAt)).toEqual([]);
     expect(parseGoogleRows(null, pulledAt)).toEqual([]);
+    const organic = parseGoogleRows(
+      {
+        organic_results: [
+          {
+            position: "3",
+            title: "Thankful Vibe shirts",
+            link: "https://thankfulvibe.com/collections/all",
+            displayed_link: "https://thankfulvibe.com › collections",
+            snippet: "Shop tees",
+          },
+        ],
+      },
+      pulledAt,
+    );
+    expect(organic[0]).toMatchObject({
+      kind: "organic",
+      position: 3,
+      title: "Thankful Vibe shirts",
+      link: "https://thankfulvibe.com/collections/all",
+      displayedLink: "https://thankfulvibe.com › collections",
+      snippet: "Shop tees",
+    });
   });
 });
 
@@ -243,5 +270,97 @@ describe("runSerpApiSearch cache, cap and flag", () => {
     expect(result.searchesLeft).toBe(249);
     expect(result.rows).toHaveLength(1);
     expect(JSON.stringify(result)).not.toContain("secret-key-value");
+  });
+});
+
+describe("per-engine SerpApi parameter map", () => {
+  it("maps the query to each dropdown engine's official parameter and sends location only when supported", () => {
+    expect(Object.keys(SERPAPI_ENGINE_PARAMS)).toEqual([...SERPAPI_ENGINES]);
+
+    expect(SERPAPI_ENGINE_PARAMS).toEqual({
+      google: { queryParam: "q", supportsLocation: true },
+      google_shopping: { queryParam: "q", supportsLocation: true },
+      amazon: { queryParam: "k", supportsLocation: false },
+      walmart: { queryParam: "query", supportsLocation: false },
+      ebay: { queryParam: "_nkw", supportsLocation: false },
+    });
+
+    const location = "United States";
+    const query = "thankful vibe";
+    for (const engine of SERPAPI_ENGINES) {
+      const params = buildSerpApiSearchParams({ engine, query, location });
+      const spec = SERPAPI_ENGINE_PARAMS[engine];
+      expect(params.get("engine")).toBe(engine);
+      expect(params.get(spec.queryParam)).toBe(query);
+      // Never send the wrong query keys.
+      for (const key of ["q", "k", "query", "_nkw"] as const) {
+        if (key !== spec.queryParam) expect(params.get(key)).toBeNull();
+      }
+      if (spec.supportsLocation) {
+        expect(params.get("location")).toBe(location);
+      } else {
+        expect(params.get("location")).toBeNull();
+        expect(params.get("gl")).toBeNull();
+      }
+    }
+
+    const noLoc = buildSerpApiSearchParams({
+      engine: "google",
+      query,
+      location: "  ",
+    });
+    expect(noLoc.get("location")).toBeNull();
+  });
+});
+
+describe("failed SerpApi calls do not increment Used or write the cache", () => {
+  const connected = { flagValue: "true", capRaw: "250" } as const;
+
+  async function runFailed(
+    store: ReturnType<typeof memorySerpApiStore>,
+    response: Response,
+  ) {
+    return runSerpApiSearch(
+      {
+        engine: "amazon",
+        query: "thankful vibe",
+        location: "United States",
+        apiKey: "secret-key-value",
+      },
+      {
+        fetch: vi.fn(async () => response),
+        store,
+        now,
+        cap: 250,
+      },
+      connected,
+    );
+  }
+
+  it("does not increment usage or cache on HTTP 400 or an error body", async () => {
+    const store400 = memorySerpApiStore();
+    const http400 = await runFailed(
+      store400,
+      jsonOk({ error: "Missing query `k` or `node` parameter." }, 400),
+    );
+    expect(http400.ok).toBe(false);
+    expect(http400.searchesUsed).toBe(0);
+    expect(http400.rows).toEqual([]);
+    expect(store400.entries.size).toBe(0);
+    expect(
+      store400.entries.get(
+        cacheKey("amazon", "thankful vibe", "United States"),
+      ),
+    ).toBeUndefined();
+    expect(store400.entries.get(usageKey(month))).toBeUndefined();
+
+    const storeBody = memorySerpApiStore();
+    const errorBody = await runFailed(
+      storeBody,
+      jsonOk({ error: "Your searches have expired." }, 200),
+    );
+    expect(errorBody.ok).toBe(false);
+    expect(errorBody.searchesUsed).toBe(0);
+    expect(storeBody.entries.size).toBe(0);
   });
 });

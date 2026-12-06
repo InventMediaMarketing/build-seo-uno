@@ -49,6 +49,7 @@ export function parseGoogleRows(
         position: asNumber(item.position),
         title: asString(item.title),
         link: asString(item.link),
+        displayedLink: asString(item.displayed_link),
         snippet: asString(item.snippet),
         ...provenance(pulledAt),
       });

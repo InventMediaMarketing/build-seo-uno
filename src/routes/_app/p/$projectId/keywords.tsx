@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { KeywordResearchPage } from "@/client/features/keywords/page/KeywordResearchPage";
+import { MozKeywordResearchSection } from "@/seo-uno/moz-keyword-section";
 import {
   isResultLimit,
   normalizeKeywordMode,
@@ -44,6 +45,12 @@ function KeywordResearchPageRoute() {
     <KeywordResearchPage
       projectId={projectId}
       keywordInput={keywordInput}
+      after={
+        <MozKeywordResearchSection
+          projectId={projectId}
+          keywordInput={keywordInput}
+        />
+      }
       locationCode={locationCode}
       locationName={search.locName}
       resultLimit={isResultLimit(resultLimit) ? resultLimit : 150}

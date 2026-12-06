@@ -66,14 +66,17 @@ seo.uno therefore has a default-on daily cap:
 - Var: `DATAFORSEO_DAILY_CAP_USD` (default **$2** per UTC day).
 - Enforced in `src/seo-uno/dataforseo-daily-cap.ts`, hooked from
   `src/server/lib/dataforseo/core.ts` before every live call (sandbox skipped).
-- Counter in the shared KV namespace (`seo-uno/dataforseo-daily-cap/YYYY-MM-DD`),
-  used by both the app and audit Workers.
+- Ledger in D1 (`dataforseo_daily_spend` / `dataforseo_daily_reservations`):
+  reserve then settle the actual envelope cost, or roll back a failed call.
+  Missing or unreadable store fails closed (`DATAFORSEO_DAILY_CAP_UNAVAILABLE`).
+  A missing day on a readable store is $0.
 - Over the cap, the UI shows **“daily cap reached: DataForSEO calls are paused
   until the next UTC day…”** (`DATAFORSEO_DAILY_CAP` in
   `src/client/lib/error-messages.ts`).
 - Spend is whatever the API reports on the envelope (`cost`); missing costs are
   recorded as 0, never invented. Lighthouse (body not read in the transport)
-  records a conservative $0.005 estimate from OpenSEO's pricing table.
+  reserves a conservative $0.005 estimate from OpenSEO's pricing table, then
+  settles that estimate on success.
 
 **Provider-side limit (verified):** DataForSEO lets the account owner set a
 daily expenses limit in the dashboard under Settings (all APIs, or one API /

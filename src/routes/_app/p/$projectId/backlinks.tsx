@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BacklinksPage } from "@/client/features/backlinks/BacklinksPage";
+import { MozBacklinksSection } from "@/seo-uno/moz-backlinks-section";
 import {
   DEFAULT_BACKLINKS_PAGE_SIZE,
   backlinksSearchSchema,
@@ -33,6 +34,7 @@ function BacklinksRoute() {
     <BacklinksPage
       projectId={projectId}
       navigate={navigate}
+      after={<MozBacklinksSection projectId={projectId} />}
       searchState={{
         target,
         scope,

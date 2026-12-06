@@ -1,30 +1,304 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { requireProjectContext } from "@/serverFunctions/middleware";
+import { boundGlobalFetch } from "@/seo-uno/bound-fetch";
 import {
   getMozConnectionStatus,
   parseMinIntervalMs,
   parseMonthlyRowCap,
+  cacheMonth,
 } from "@/seo-uno/moz";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  fetchMozBrandAuthority,
+  fetchMozDistributions,
+  fetchMozHistories,
+  fetchMozSiteMetrics,
+  peekMozSection,
+} from "@/seo-uno/moz-fetch";
+import { loadVendorQuota } from "@/seo-uno/moz-quota-load";
+import { MOZ_STORE_MISSING, mozStore } from "@/seo-uno/moz-store";
+import {
+  parseBrandAuthority,
+  parseDistributions,
+  parseHistories,
+  parseSiteMetrics,
+} from "@/seo-uno/moz-parse";
 
-export const getMozStatus = createServerFn({ method: "POST" })
+const hubSectionSchema = z.enum(["site", "distributions", "history", "brand"]);
+
+const throttle = { lastRequestAtMs: null as number | null };
+
+async function connectionAndUsage() {
+  const flagValue = await getOptionalEnvValue("SEO_UNO_MOZ_ENABLED");
+  const token = await getOptionalEnvValue("MOZ_API_TOKEN");
+  const capRaw = await getOptionalEnvValue("MOZ_MONTHLY_ROW_CAP");
+  const intervalRaw = await getOptionalEnvValue("MOZ_MIN_INTERVAL_MS");
+  const status = getMozConnectionStatus({ flagValue, token });
+  const monthlyRowCap = parseMonthlyRowCap(capRaw);
+  const minIntervalMs = parseMinIntervalMs(intervalRaw);
+  const store = await mozStore();
+  const rowsUsed = store
+    ? await store.monthRowsUsed(cacheMonth(new Date()))
+    : 0;
+  const rowsLeft = Math.max(0, monthlyRowCap - rowsUsed);
+  return {
+    ...status,
+    token: token ?? "",
+    monthlyRowCap,
+    minIntervalMs,
+    rowsUsed,
+    rowsLeft,
+    store,
+  };
+}
+
+function publicConn(conn: Awaited<ReturnType<typeof connectionAndUsage>>) {
+  return {
+    connected: conn.connected,
+    flaggedOn: conn.flaggedOn,
+    hasToken: conn.hasToken,
+    provider: conn.provider,
+    source: conn.source,
+    monthlyRowCap: conn.monthlyRowCap,
+    minIntervalMs: conn.minIntervalMs,
+    rowsUsed: conn.rowsUsed,
+    rowsLeft: conn.rowsLeft,
+    reason: conn.reason,
+  };
+}
+
+function runner(conn: Awaited<ReturnType<typeof connectionAndUsage>>) {
+  if (!conn.store) {
+    throw new Error(MOZ_STORE_MISSING);
+  }
+  return {
+    fetch: boundGlobalFetch,
+    store: conn.store,
+    throttle,
+    cap: conn.monthlyRowCap,
+    minIntervalMs: conn.minIntervalMs,
+  };
+}
+
+export const getMozHub = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(z.object({ projectId: z.string().min(1) }))
-  .handler(async () => {
-    const flagValue = await getOptionalEnvValue("SEO_UNO_MOZ_ENABLED");
-    // Read only whether a token exists. Never return or log the value.
-    const token = await getOptionalEnvValue("MOZ_API_TOKEN");
-    const capRaw = await getOptionalEnvValue("MOZ_MONTHLY_ROW_CAP");
-    const intervalRaw = await getOptionalEnvValue("MOZ_MIN_INTERVAL_MS");
-    const status = getMozConnectionStatus({
-      flagValue,
-      token,
-    });
-    return {
-      ...status,
-      // hasToken is a boolean only.
-      monthlyRowCap: parseMonthlyRowCap(capRaw),
-      minIntervalMs: parseMinIntervalMs(intervalRaw),
+  .handler(async ({ context }) => {
+    const conn = await connectionAndUsage();
+    const query = context.project.domain?.trim()
+      ? context.project.domain
+      : undefined;
+    const base = {
+      ...publicConn(conn),
+      query,
+      dataQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["dataQuota"],
+      mozscapeQuota: null as Awaited<
+        ReturnType<typeof loadVendorQuota>
+      >["mozscapeQuota"],
+      index: null as {
+        pulledAt: string;
+        rowsCharged: number;
+        index: { indexId: string | null };
+      } | null,
+      quotaError: null as string | null,
+      cached: {
+        site: null as {
+          fromCache: true;
+          pulledAt: string;
+          rowsCharged: 0;
+          metrics: ReturnType<typeof parseSiteMetrics>;
+        } | null,
+        distributions: null as {
+          fromCache: true;
+          pulledAt: string;
+          rowsCharged: 0;
+          distributions: ReturnType<typeof parseDistributions>;
+        } | null,
+        history: null as {
+          fromCache: true;
+          pulledAt: string;
+          rowsCharged: 0;
+          histories: ReturnType<typeof parseHistories>;
+        } | null,
+        brand: null as {
+          fromCache: true;
+          pulledAt: string;
+          rowsCharged: 0;
+          brand: ReturnType<typeof parseBrandAuthority>;
+        } | null,
+      },
     };
+    if (!conn.connected || !conn.store) {
+      return base;
+    }
+    const storedQuota = await loadVendorQuota({
+      store: conn.store,
+      monthlyRowCap: conn.monthlyRowCap,
+      minIntervalMs: conn.minIntervalMs,
+    });
+    base.dataQuota = storedQuota.dataQuota;
+    base.mozscapeQuota = storedQuota.mozscapeQuota;
+    base.quotaError = storedQuota.quotaError;
+    if (!query) return base;
+    const now = new Date();
+    const site = await peekMozSection(conn.store, "site", query, now);
+    if (site) {
+      base.cached.site = {
+        fromCache: true,
+        pulledAt: site.pulledAt,
+        rowsCharged: 0,
+        metrics: parseSiteMetrics(site.payload),
+      };
+    }
+    const distributions = await peekMozSection(
+      conn.store,
+      "distributions",
+      query,
+      now,
+    );
+    if (distributions) {
+      base.cached.distributions = {
+        fromCache: true,
+        pulledAt: distributions.pulledAt,
+        rowsCharged: 0,
+        distributions: parseDistributions(distributions.payload),
+      };
+    }
+    const history = await peekMozSection(conn.store, "history", query, now);
+    if (history) {
+      base.cached.history = {
+        fromCache: true,
+        pulledAt: history.pulledAt,
+        rowsCharged: 0,
+        histories: parseHistories(history.payload),
+      };
+    }
+    const brand = await peekMozSection(conn.store, "brand", query, now);
+    if (brand) {
+      base.cached.brand = {
+        fromCache: true,
+        pulledAt: brand.pulledAt,
+        rowsCharged: 0,
+        brand: parseBrandAuthority(brand.payload),
+      };
+    }
+    return base;
+  });
+
+export const pullMozHubSection = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      section: hubSectionSchema,
+      force: z.boolean().optional(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const conn = await connectionAndUsage();
+    const domain = context.project.domain;
+    const force = data.force === true;
+    const pub = publicConn(conn);
+    if (!conn.connected) {
+      return { ok: false as const, ...pub, reason: conn.reason };
+    }
+    if (!domain?.trim()) {
+      return {
+        ok: false as const,
+        ...pub,
+        reason: "This project has no domain, so no Moz call was made.",
+      };
+    }
+    if (!conn.store) {
+      return {
+        ok: false as const,
+        ...pub,
+        query: domain,
+        reason: MOZ_STORE_MISSING,
+      };
+    }
+    const deps = runner(conn);
+    try {
+      const options = { force };
+      if (data.section === "site") {
+        const result = await fetchMozSiteMetrics(
+          domain,
+          conn.token,
+          deps,
+          options,
+        );
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
+        return {
+          ok: true as const,
+          section: data.section,
+          ...pub,
+          rowsUsed,
+          rowsLeft: Math.max(0, conn.monthlyRowCap - rowsUsed),
+          ...result,
+        };
+      }
+      if (data.section === "distributions") {
+        const result = await fetchMozDistributions(
+          domain,
+          conn.token,
+          deps,
+          options,
+        );
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
+        return {
+          ok: true as const,
+          section: data.section,
+          ...pub,
+          rowsUsed,
+          rowsLeft: Math.max(0, conn.monthlyRowCap - rowsUsed),
+          ...result,
+        };
+      }
+      if (data.section === "history") {
+        const result = await fetchMozHistories(
+          domain,
+          conn.token,
+          deps,
+          options,
+        );
+        const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
+        return {
+          ok: true as const,
+          section: data.section,
+          ...pub,
+          rowsUsed,
+          rowsLeft: Math.max(0, conn.monthlyRowCap - rowsUsed),
+          ...result,
+        };
+      }
+      const result = await fetchMozBrandAuthority(
+        domain,
+        conn.token,
+        deps,
+        options,
+      );
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
+      return {
+        ok: true as const,
+        section: data.section,
+        ...pub,
+        rowsUsed,
+        rowsLeft: Math.max(0, conn.monthlyRowCap - rowsUsed),
+        ...result,
+      };
+    } catch (error) {
+      const rowsUsed = await conn.store.monthRowsUsed(cacheMonth(new Date()));
+      return {
+        ok: false as const,
+        section: data.section,
+        ...pub,
+        query: domain,
+        rowsUsed,
+        rowsLeft: Math.max(0, conn.monthlyRowCap - rowsUsed),
+        reason: error instanceof Error ? error.message : "Moz hub pull failed",
+      };
+    }
   });
