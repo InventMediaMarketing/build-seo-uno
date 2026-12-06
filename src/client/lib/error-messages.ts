@@ -49,6 +49,8 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_DAILY_CAP:
     "daily cap reached: DataForSEO calls are paused until the next UTC day. The seo.uno daily cap (DATAFORSEO_DAILY_CAP_USD, default $2) has been used up.",
+  DATAFORSEO_DAILY_CAP_UNAVAILABLE:
+    "DataForSEO calls are paused because the daily spend ledger is unavailable. No pull was made.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
     ? "DataForSEO isn't set up on your Every App gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY, or TREG_API_TOKEN to use treg instead."
     : "not connected: no DataForSEO key, or DataForSEO rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",

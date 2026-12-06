@@ -75,7 +75,7 @@ describe("site brief from stored fields", () => {
         mozCapRaw: "2500",
         serpStore: { get: async () => null },
         serpCapRaw: "250",
-        dataforseoStore: { get: async () => null, put: async () => undefined },
+        dataforseoStore: null,
         dataforseoCapRaw: "2",
       },
       gsc: { connected: true, label: "https://thankfulvibe.com/" },

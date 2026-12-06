@@ -1,56 +1,50 @@
 /**
  * seo.uno fork: a default-on daily DataForSEO spend cap for self-host.
  *
- * Upstream Seo Uno meters DataForSEO only in hosted mode (Autumn credits).
- * In cloudflare_access / self-host, meterDataforseoCalls runs the provider
- * call with no cap, so a $50 deposit could be spent in one session. This
- * module refuses a live call once spend for the current UTC day reaches
- * DATAFORSEO_DAILY_CAP_USD (default $2). Sandbox calls are free and skipped.
+ * Live (non-sandbox) calls reserve an estimate in the D1 ledger first, and
+ * only proceed when spent + reserved + estimate is at or under
+ * DATAFORSEO_DAILY_CAP_USD (default $2). The reservation is settled to the
+ * actual cost after a successful call, or rolled back if the call fails, so
+ * a failed call never counts. If the D1 binding is missing or a stored row
+ * cannot be read or parsed, the cap fails closed and no pull is made.
  *
- * The counter lives in the shared KV binding (app + audit workers use the
- * same namespace). Set the var to "off", "0", or "unlimited" to disable.
- *
- * DataForSEO itself also lets the account owner set a daily expenses limit
- * in the dashboard (Settings); over-limit tasks return error 40203. That is
- * a second, provider-side guard — see docs/seo-uno/DATAFORSEO.md.
+ * A missing row on a readable store means $0 spent so far today.
+ * Sandbox calls are free and skipped. Set the env var to "off", "0", or
+ * "unlimited" to disable the cap.
  */
 import { AppError } from "@/server/lib/errors";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import {
+  dataforseoSpendStoreFromEnv,
+  type DataforseoDailySpendStore,
+} from "@/seo-uno/dataforseo-daily-spend-store";
 
 export const DATAFORSEO_DAILY_CAP_USD_DEFAULT = 2;
 export const DATAFORSEO_DAILY_CAP_ENV = "DATAFORSEO_DAILY_CAP_USD";
 export const DATAFORSEO_DAILY_CAP_MESSAGE =
   "daily cap reached: DataForSEO calls are paused until the next UTC day";
+export const DATAFORSEO_DAILY_CAP_UNAVAILABLE_MESSAGE =
+  "DataForSEO calls are paused because the daily spend ledger is unavailable. No pull was made.";
 /** Conservative live Lighthouse estimate (pricing.ts LIGHTHOUSE_LIVE_USD),
- *  used only when the audit worker does not read the response envelope. */
+ *  used when the audit worker does not read the response envelope. */
 export const DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD = 0.005;
+/** Used when a caller does not pass a tighter per-endpoint estimate. */
+export const DATAFORSEO_DEFAULT_RESERVE_USD = 0.1;
 
-const KV_PREFIX = "seo-uno/dataforseo-daily-cap/";
 const OFF_VALUES = ["off", "false", "no", "unlimited", "0"];
-
-export type DataforseoDailyCapStore = {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
-};
 
 export type DataforseoDailyCapDeps = {
   readEnv?: (name: string) => Promise<string | undefined>;
-  store?: DataforseoDailyCapStore | null;
+  store?: DataforseoDailySpendStore | null;
   now?: () => Date;
 };
 
-type DayEntry = {
-  date: string;
-  spentUsd: number;
-  requests: number;
-};
+export type DataforseoSpendReservation =
+  | { kind: "skipped" }
+  | { kind: "reserved"; id: string; date: string; estimateUsd: number };
 
 export function utcDateKey(now: Date): string {
   return now.toISOString().slice(0, 10);
-}
-
-export function capKvKey(date: string): string {
-  return `${KV_PREFIX}${date}`;
 }
 
 /**
@@ -104,68 +98,21 @@ export function costUsdFromDataforseoEnvelope(payload: unknown): number {
   return toUsd(payload.cost);
 }
 
-function emptyEntry(date: string): DayEntry {
-  return { date, spentUsd: 0, requests: 0 };
-}
+let cachedStore: DataforseoDailySpendStore | null | undefined;
 
-function parseEntry(raw: string | null, date: string): DayEntry {
-  if (!raw) return emptyEntry(date);
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.date !== date) return emptyEntry(date);
-    return {
-      date,
-      spentUsd: toUsd(parsed.spentUsd),
-      requests: Math.max(0, Math.floor(toUsd(parsed.requests))),
-    };
-  } catch {
-    return emptyEntry(date);
-  }
-}
-
-let cachedStore: DataforseoDailyCapStore | null | undefined;
-let missingStoreWarned = false;
-
-async function defaultStore(): Promise<DataforseoDailyCapStore | null> {
+async function defaultStore(): Promise<DataforseoDailySpendStore | null> {
   if (cachedStore !== undefined) return cachedStore;
-  try {
-    const { env } = await import("cloudflare:workers");
-    const kv = (env as { KV?: DataforseoDailyCapStore }).KV;
-    if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function") {
-      cachedStore = null;
-      return null;
-    }
-    const store: DataforseoDailyCapStore = {
-      get: (key) => kv.get(key),
-      put: async (key, value) => {
-        // 3-day TTL so a missed rotation cannot leave a counter forever.
-        await (
-          kv as DataforseoDailyCapStore & {
-            put(
-              key: string,
-              value: string,
-              options?: { expirationTtl: number },
-            ): Promise<void>;
-          }
-        ).put(key, value, { expirationTtl: 3 * 24 * 60 * 60 });
-      },
-    };
-    cachedStore = store;
-    return store;
-  } catch {
-    cachedStore = null;
-    return null;
-  }
+  cachedStore = await dataforseoSpendStoreFromEnv();
+  return cachedStore;
 }
 
 export function resetDataforseoDailyCapStoreCacheForTests() {
   cachedStore = undefined;
-  missingStoreWarned = false;
 }
 
 async function resolveDeps(deps: DataforseoDailyCapDeps): Promise<{
   capUsd: number | null;
-  store: DataforseoDailyCapStore | null;
+  store: DataforseoDailySpendStore | null;
   now: Date;
 }> {
   const read = deps.readEnv ?? getOptionalEnvValue;
@@ -184,49 +131,111 @@ function throwDailyCap(capUsd: number, spentUsd: number): never {
   );
 }
 
-/**
- * Call before a live DataForSEO request. No-ops for the sandbox host, when
- * the cap is disabled, or when no KV store is bound (cannot enforce; a
- * one-time warning is logged).
- */
-export async function assertLiveDataforseoDailyCap(
-  baseUrl?: string,
-  deps: DataforseoDailyCapDeps = {},
-): Promise<void> {
-  if (isDataforseoSandboxUrl(baseUrl)) return;
-  const { capUsd, store, now } = await resolveDeps(deps);
-  if (capUsd === null) return;
-  if (!store) {
-    if (!missingStoreWarned) {
-      missingStoreWarned = true;
-      console.warn(
-        "[seo.uno] DATAFORSEO_DAILY_CAP_USD is on, but no KV binding is available to enforce it",
-      );
-    }
-    return;
-  }
-  const date = utcDateKey(now);
-  const entry = parseEntry(await store.get(capKvKey(date)), date);
-  if (entry.spentUsd >= capUsd) throwDailyCap(capUsd, entry.spentUsd);
+function throwUnavailable(cause?: string): never {
+  const suffix = cause ? ` (${cause})` : "";
+  throw new AppError(
+    "DATAFORSEO_DAILY_CAP_UNAVAILABLE",
+    `${DATAFORSEO_DAILY_CAP_UNAVAILABLE_MESSAGE}${suffix}`,
+  );
 }
 
-/** Add a provider-reported (or conservative estimate) USD amount to today's total. */
-export async function recordLiveDataforseoSpend(
-  payload: unknown,
+async function readDayOrThrow(
+  store: DataforseoDailySpendStore,
+  date: string,
+): Promise<Awaited<ReturnType<DataforseoDailySpendStore["getDay"]>>> {
+  try {
+    return await store.getDay(date);
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : "unreadable";
+    throwUnavailable(cause);
+  }
+}
+
+/**
+ * Reserve estimate USD on today's ledger, or throw if the call must not
+ * proceed. Sandbox / disabled cap skip the ledger and return { kind: "skipped" }.
+ */
+export async function reserveLiveDataforseoSpend(
+  estimateUsd: number,
+  baseUrl?: string,
+  deps: DataforseoDailyCapDeps = {},
+): Promise<DataforseoSpendReservation> {
+  if (isDataforseoSandboxUrl(baseUrl)) return { kind: "skipped" };
+  const { capUsd, store, now } = await resolveDeps(deps);
+  if (capUsd === null) return { kind: "skipped" };
+  if (!store) throwUnavailable("spend ledger is not bound");
+  const date = utcDateKey(now);
+  const estimate = Math.max(0, estimateUsd);
+  if (estimate === 0) {
+    const day = await readDayOrThrow(store, date);
+    const committed = (day?.spentUsd ?? 0) + (day?.reservedUsd ?? 0);
+    if (committed >= capUsd) throwDailyCap(capUsd, committed);
+    return { kind: "skipped" };
+  }
+  const id = crypto.randomUUID();
+  let result: Awaited<ReturnType<DataforseoDailySpendStore["reserve"]>>;
+  try {
+    result = await store.reserve({
+      date,
+      estimateUsd: estimate,
+      capUsd,
+      id,
+      now,
+    });
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : "reserve failed";
+    throwUnavailable(cause);
+  }
+  if (!result.ok) {
+    throwDailyCap(capUsd, result.spentUsd + result.reservedUsd);
+  }
+  return { kind: "reserved", id, date, estimateUsd: estimate };
+}
+
+export async function settleLiveDataforseoReservation(
+  reservation: DataforseoSpendReservation,
+  actualUsd: number,
   baseUrl?: string,
   deps: DataforseoDailyCapDeps = {},
 ): Promise<void> {
+  if (reservation.kind !== "reserved") return;
   if (isDataforseoSandboxUrl(baseUrl)) return;
-  const costUsd = costUsdFromDataforseoEnvelope(payload);
-  if (costUsd <= 0) return;
   const { capUsd, store, now } = await resolveDeps(deps);
   if (capUsd === null || !store) return;
-  const date = utcDateKey(now);
-  const key = capKvKey(date);
-  const entry = parseEntry(await store.get(key), date);
-  entry.spentUsd += costUsd;
-  entry.requests += 1;
-  await store.put(key, JSON.stringify(entry));
+  const actual = Number.isFinite(actualUsd) && actualUsd > 0 ? actualUsd : 0;
+  try {
+    await store.settle({
+      date: reservation.date,
+      id: reservation.id,
+      estimateUsd: reservation.estimateUsd,
+      actualUsd: actual,
+      now,
+    });
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : "settle failed";
+    throwUnavailable(cause);
+  }
+}
+
+export async function rollbackLiveDataforseoReservation(
+  reservation: DataforseoSpendReservation,
+  baseUrl?: string,
+  deps: DataforseoDailyCapDeps = {},
+): Promise<void> {
+  if (reservation.kind !== "reserved") return;
+  if (isDataforseoSandboxUrl(baseUrl)) return;
+  const { store, now } = await resolveDeps(deps);
+  if (!store) return;
+  try {
+    await store.rollback({
+      date: reservation.date,
+      id: reservation.id,
+      estimateUsd: reservation.estimateUsd,
+      now,
+    });
+  } catch {
+    // Rollback is best-effort so a failed call still surfaces the original error.
+  }
 }
 
 export type DataforseoDailySpendView = {
@@ -235,6 +244,7 @@ export type DataforseoDailySpendView = {
   spentUsd: number | null;
   requests: number | null;
   storeAvailable: boolean;
+  asOf: string | null;
 };
 
 /** Read today's stored spend. Never calls DataForSEO. */
@@ -250,24 +260,37 @@ export async function readDataforseoDailySpend(
       spentUsd: null,
       requests: null,
       storeAvailable: false,
+      asOf: null,
     };
   }
-  const raw = await store.get(capKvKey(date));
-  if (!raw) {
+  try {
+    const day = await store.getDay(date);
+    if (!day) {
+      return {
+        date,
+        capUsd,
+        spentUsd: 0,
+        requests: 0,
+        storeAvailable: true,
+        asOf: null,
+      };
+    }
     return {
       date,
       capUsd,
-      spentUsd: 0,
-      requests: 0,
+      spentUsd: day.spentUsd + day.reservedUsd,
+      requests: day.requests,
       storeAvailable: true,
+      asOf: day.updatedAt,
+    };
+  } catch {
+    return {
+      date,
+      capUsd,
+      spentUsd: null,
+      requests: null,
+      storeAvailable: false,
+      asOf: null,
     };
   }
-  const entry = parseEntry(raw, date);
-  return {
-    date,
-    capUsd,
-    spentUsd: entry.spentUsd,
-    requests: entry.requests,
-    storeAvailable: true,
-  };
 }

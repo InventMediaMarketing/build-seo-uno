@@ -3,11 +3,9 @@
  * SerpApi, or DataForSEO HTTP client is used here.
  */
 import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
-import {
-  capKvKey,
-  readDataforseoDailySpend,
-  type DataforseoDailyCapStore,
-} from "@/seo-uno/dataforseo-daily-cap";
+import { readDataforseoDailySpend } from "@/seo-uno/dataforseo-daily-cap";
+import type { DataforseoDailySpendStore } from "@/seo-uno/dataforseo-daily-spend-store";
+import { dataforseoSpendStoreFromEnv } from "@/seo-uno/dataforseo-daily-spend-store";
 import { isQuotaStore } from "@/seo-uno/moz-d1";
 import {
   cacheMonth,
@@ -39,7 +37,7 @@ export type VendorUsageStores = {
     get(key: string): Promise<string | null> | string | null;
   } | null;
   serpCapRaw?: string | undefined;
-  dataforseoStore?: DataforseoDailyCapStore | null;
+  dataforseoStore?: DataforseoDailySpendStore | null;
   dataforseoCapRaw?: string | undefined;
 };
 
@@ -64,18 +62,6 @@ async function readSerpUsed(
     return { used: null, storeAvailable: true, asOf: null };
   }
   return { used: parsed.used, storeAvailable: true, asOf: parsed.asOf };
-}
-
-async function readDataforseoDisplaySpend(
-  store: DataforseoDailyCapStore | null | undefined,
-  date: string,
-): Promise<{ used: number | null; asOf: string | null }> {
-  if (!store) return { used: null, asOf: null };
-  const raw = await store.get(capKvKey(date));
-  const text = typeof raw === "string" ? raw : raw == null ? null : String(raw);
-  const parsed = parseStoredUsageCount(text, { money: true });
-  if (!parsed.present) return { used: null, asOf: null };
-  return { used: parsed.used, asOf: parsed.asOf };
 }
 
 async function storedMozVendorQuota(
@@ -113,14 +99,8 @@ export async function loadVendorUsage(
     readEnv: async () => stores.dataforseoCapRaw,
     now: () => now,
   });
-  // Display must not invent 0 when the daily-spend key is missing. Cap
-  // enforcement in readDataforseoDailySpend may still treat a missing key
-  // as 0 spend; that path is left unchanged.
-  const dfsDisplay = dfs.storeAvailable
-    ? await readDataforseoDisplaySpend(stores.dataforseoStore, dfs.date)
-    : { used: null, asOf: null };
   // If the caller omitted a DFS store on purpose (tests), do not fall through
-  // to the Worker KV default. Production uses loadVendorUsageFromEnv instead.
+  // to the Worker default. Production uses loadVendorUsageFromEnv instead.
   return {
     moz: buildMozUsage({
       month: mozMonth,
@@ -139,9 +119,9 @@ export async function loadVendorUsage(
     dataforseo: buildDataforseoUsage({
       date: dfs.date,
       cap: dfs.capUsd,
-      used: dfsDisplay.used,
+      used: dfs.spentUsd,
       storeAvailable: dfs.storeAvailable,
-      asOf: dfsDisplay.asOf,
+      asOf: dfs.asOf,
     }),
   };
 }
@@ -171,7 +151,7 @@ export async function loadVendorUsageFromEnv(
     mozCapRaw,
     serpStore: asyncKv,
     serpCapRaw,
-    dataforseoStore: asyncKv,
+    dataforseoStore: await dataforseoSpendStoreFromEnv(),
     dataforseoCapRaw,
   });
 }

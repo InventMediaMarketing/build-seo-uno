@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { memoryMozStore, mozCacheKey } from "./moz";
 import { loadVendorQuota } from "./moz-quota-load";
+import { memoryDataforseoSpendStore } from "./dataforseo-daily-spend-store";
 import { loadVendorUsage } from "./vendor-usage-load";
 import {
   buildDataforseoUsage,
@@ -84,28 +85,21 @@ describe("vendor usage loaders stay offline", () => {
       payload: {},
     });
     const serp = new Map<string, string>([["serpapi:usage:2026-12", "7"]]);
-    const dfs = new Map<string, string>([
-      [
-        "seo-uno/dataforseo-daily-cap/2026-12-05",
-        JSON.stringify({
-          date: "2026-12-05",
-          spentUsd: 0.25,
-          requests: 3,
-        }),
-      ],
-    ]);
+    const dfs = memoryDataforseoSpendStore();
+    dfs.days.set("2026-12-05", {
+      date: "2026-12-05",
+      spentUsd: 0.25,
+      reservedUsd: 0,
+      requests: 3,
+      updatedAt: "2026-12-05T21:00:00.000Z",
+    });
     const usage = await loadVendorUsage({
       now: new Date("2026-12-05T22:00:00.000Z"),
       mozStore: moz,
       mozCapRaw: "2500",
       serpStore: { get: async (key) => serp.get(key) ?? null },
       serpCapRaw: "250",
-      dataforseoStore: {
-        get: async (key) => dfs.get(key) ?? null,
-        put: async () => {
-          throw new Error("gauges must not write spend");
-        },
-      },
+      dataforseoStore: dfs,
       dataforseoCapRaw: "2",
     });
     expect(fetchFn).not.toHaveBeenCalled();
@@ -141,33 +135,38 @@ describe("vendor usage loaders stay offline", () => {
     expect(usage.dataforseo.cap).toBe(2);
   });
 
-  it("shows — when a SerpApi or DataForSEO key is missing, and 0 with as-of when a stored 0 is present", async () => {
-    const missing = await loadVendorUsage({
+  it("shows — when a SerpApi key is missing, $0 for an empty DataForSEO D1 day, and 0 with as-of when a stored 0 is present", async () => {
+    const emptyDay = await loadVendorUsage({
       now: new Date("2026-12-05T22:00:00.000Z"),
       mozStore: memoryMozStore(),
       mozCapRaw: "2500",
       serpStore: { get: async () => null },
       serpCapRaw: "250",
-      dataforseoStore: {
-        get: async () => null,
-        put: async () => undefined,
-      },
+      dataforseoStore: memoryDataforseoSpendStore(),
       dataforseoCapRaw: "2",
     });
-    expect(missing.moz.used).toBe(0);
-    expect(missing.serpapi.used).toBeNull();
-    expect(missing.serpapi.left).toBeNull();
-    expect(missing.serpapi.asOf).toBeNull();
-    expect(vendorUsageSummary(missing.serpapi)).toBe(
+    expect(emptyDay.moz.used).toBe(0);
+    expect(emptyDay.serpapi.used).toBeNull();
+    expect(emptyDay.serpapi.left).toBeNull();
+    expect(emptyDay.serpapi.asOf).toBeNull();
+    expect(vendorUsageSummary(emptyDay.serpapi)).toBe(
       "— used / 250 cap (— left)",
     );
-    expect(missing.dataforseo.used).toBeNull();
-    expect(missing.dataforseo.left).toBeNull();
-    expect(vendorUsageSummary(missing.dataforseo)).toBe(
-      "— spent / $2.00 cap (— left)",
+    expect(emptyDay.dataforseo.used).toBe(0);
+    expect(emptyDay.dataforseo.left).toBe(2);
+    expect(vendorUsageSummary(emptyDay.dataforseo)).toBe(
+      "$0.00 spent / $2.00 cap ($2.00 left)",
     );
 
     const asOf = "2026-12-05T22:00:00.000Z";
+    const dfsZero = memoryDataforseoSpendStore();
+    dfsZero.days.set("2026-12-05", {
+      date: "2026-12-05",
+      spentUsd: 0,
+      reservedUsd: 0,
+      requests: 0,
+      updatedAt: asOf,
+    });
     const storedZero = await loadVendorUsage({
       now: new Date(asOf),
       mozStore: memoryMozStore(),
@@ -176,16 +175,7 @@ describe("vendor usage loaders stay offline", () => {
         get: async () => JSON.stringify({ used: 0, asOf }),
       },
       serpCapRaw: "250",
-      dataforseoStore: {
-        get: async () =>
-          JSON.stringify({
-            date: "2026-12-05",
-            spentUsd: 0,
-            requests: 0,
-            asOf,
-          }),
-        put: async () => undefined,
-      },
+      dataforseoStore: dfsZero,
       dataforseoCapRaw: "2",
     });
     expect(storedZero.serpapi.used).toBe(0);

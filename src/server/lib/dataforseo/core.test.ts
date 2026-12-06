@@ -3,8 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/seo-uno/dataforseo-daily-cap", () => ({
   DATAFORSEO_LIGHTHOUSE_LIVE_ESTIMATE_USD: 0.005,
-  assertLiveDataforseoDailyCap: vi.fn(async () => undefined),
-  recordLiveDataforseoSpend: vi.fn(async () => undefined),
+  DATAFORSEO_DEFAULT_RESERVE_USD: 0.1,
+  costUsdFromDataforseoEnvelope: vi.fn(() => 0),
+  reserveLiveDataforseoSpend: vi.fn(async () => ({ kind: "skipped" })),
+  settleLiveDataforseoReservation: vi.fn(async () => undefined),
+  rollbackLiveDataforseoReservation: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/server/lib/runtime-env", () => ({
